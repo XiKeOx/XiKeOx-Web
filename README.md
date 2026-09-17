@@ -12,19 +12,45 @@
 
 ---
 
-## 目录结构
+## 技术栈
 
-<!-- 目录结构由Agent维护,注意只维护被git追踪的目录和文件  -->
+| 技术项 | 技术栈 |
+|:---:|:---:|
+| 语言环境 | `Node.js v24.21.0 LTS` |
+| 前后端框架 | `Next.js v16.3.5 LTS` |
+| 数据库 | `MySQL` |
+| 包管理器 | `pnpm` |
+
+
+## 项目目录结构
+
+<!-- 项目目录结构由Agent维护,本处不负责展示 src/ 内部结构  -->
 
 ```
 ```
 
-## 关联内容
 
-### 开发时使用的SKILL列表
+## 项目文档
 
 <!-- 本列表严禁Agent修改、只允许人类开发者维护 -->
 
-| SKILL名称 | 本地路径 | 来源 |
+| 文档文件 | 用途说明 |
+|:---:|:---:|
+| [小组协作文档.md](./docs/developer/小组协作文档.md) | 记录小组协作的角色分配等信息 |
+
+
+## 关联内容
+
+### 开发时Agent使用的SKILL列表
+
+<!-- 本列表严禁Agent修改、只允许人类开发者维护 -->
+
+| SKILL名称 | 路径 | 来源 |
 |:---:|:---:|:---:|
-| **ui-ux-pro-max-skill** | `.skills/ui-ux-pro-max-skill` | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/v2.15.0 |
+| **ui-ux-pro-max** | `.skills/ui-ux-pro-max` | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/v2.15.0 |
+
+### 其他文件或依赖
+
+| 文件或依赖 | 路径 | 来源 |
+|:---:|:---:|:---:|
+| **AGENTS.md** | `AGENTS.md` | https://github.com/JularDepick/AGENTS.md-Best-Practices |
