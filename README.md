@@ -33,13 +33,16 @@ XiKeOx-Web/
 ├── .gitignore          # 工程级 git 忽略规则
 ├── .skills/            # 开发时 Agent 使用的 SKILL 集合
 ├── AGENTS.md           # Agent 开发协作守则
+├── CONTRIBUTING.md     # 贡献流程指引
 ├── COPYRIGHT           # 版权文件
 ├── LICENSE             # 许可证文件
 ├── README.md           # 本文档
 ├── docs/               # 项目文档
 │   ├── course-task/    # 课程任务书与作业下发说明
 │   ├── deploy/         # 部署流程说明
-│   └── developer/      # 小组协作与角色分工
+│   ├── developer/      # 小组协作与角色分工
+│   ├── spec/           # 设计规范
+│   └── v0.1.0-客户端与管理端设计规范.md   # 客户端与管理端设计规范
 ├── scripts/            # 辅助脚本
 └── src/                # 项目源码,其约束见 src/AGENTS.md
 ```
@@ -52,6 +55,7 @@ XiKeOx-Web/
 | 文档文件或目录 | 用途说明 |
 |:---:|:---:|
 | [小组协作文档.md](./docs/developer/小组协作文档.md) | 记录小组协作的角色分配等信息 |
+| [设计规范文档](./docs/spec/) | 产物运行时细节约定,以及客户端与管理端的设计规范 |
 | [课程任务文档](./docs/course-task/) | 课程各次实验的任务书与作业下发说明 |
 | [部署文档](./docs/deploy/) | 项目部署与本地部署测试的流程说明 |
 
@@ -70,6 +74,6 @@ XiKeOx-Web/
 
 <!-- 本列表未经授权严禁Agent修改、只允许人类开发者维护 -->
 
-| 文件或依赖 | 路径 | 来源 |
-|:---:|:---:|:---:|
-| **AGENTS.md** | `AGENTS.md` | https://github.com/JularDepick/AGENTS.md-Best-Practices |
+| 文件或依赖 | 用途 | 路径 | 来源 |
+|:---:|:---:|:---:|:---:|
+| **AGENTS.md** | 定义部分规范与流程、约束Agent工作时 | `AGENTS.md` | https://github.com/JularDepick/AGENTS.md-Best-Practices |

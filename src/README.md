@@ -1,36 +1,87 @@
-这是一个通过 [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app) 引导创建的 [Next.js](https://nextjs.org) 项目。
+# XiKeOx-Web 应用
+
+本目录是西科牛平台的 Next.js 应用。客户端与管理端由同一个应用承载,单进程、单端口。
 
 ## 快速开始
 
-首先,启动开发服务器:
+安装依赖:
 
 ```bash
-npm run dev
-# 或
-yarn dev
-# 或
-pnpm dev
-# 或
-bun dev
+pnpm install
 ```
 
-在浏览器中打开 [http://localhost:3000](http://localhost:3000) 即可查看结果。
+开发模式:
 
-修改 `app/page.tsx` 就能开始编辑页面。文件一经保存,页面会自动更新。
+```bash
+pnpm dev -- -p 25011
+```
 
-本项目使用 [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) 自动优化并加载 [Geist](https://vercel.com/font),这是 Vercel 推出的新字体家族。
+生产模式:
 
-## 了解更多
+```bash
+pnpm build
+pnpm start -- -p 25011
+```
 
-如需深入了解 Next.js,请查阅以下资源:
+代码检查:
 
-- [Next.js 文档](https://nextjs.org/docs) - 了解 Next.js 的特性与 API。
-- [学习 Next.js](https://nextjs.org/learn) - 交互式的 Next.js 教程。
+```bash
+pnpm lint
+```
 
-你也可以访问 [Next.js 的 GitHub 仓库](https://github.com/vercel/next.js),欢迎提出反馈与贡献。
+生产模式下修改源码不会生效,需要重新执行构建。端口与监听地址的完整约定见 `../docs/spec/产物运行时细节约定.md`。
 
-## 部署到 Vercel
+## 目录组织
 
-部署 Next.js 应用最简单的方式是使用 [Vercel 平台](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme),它由 Next.js 的创建者出品。
+```
+src/
+├── app/                # 页面、路由与服务接口
+│   ├── (user)/         # 用户端路由组
+│   ├── (admin)/        # 管理端路由组,对外路径前缀为 /admin
+│   └── api/            # 服务层接口
+├── db/                 # 数据库结构定义与初始化数据
+├── public/             # 静态资源
+├── package.json        # 依赖与脚本定义
+├── tsconfig.json       # TypeScript 配置
+├── next.config.ts      # Next.js 配置
+└── eslint.config.mjs   # 代码检查配置
+```
 
-更多细节请查阅 [Next.js 部署文档](https://nextjs.org/docs/app/building-your-application/deploying)。
+路由组只用于源码目录的组织,其名称不出现在实际访问路径中。
+
+## 客户端与管理端
+
+- 客户端面向普通用户,管理端面向管理人员与运营人员
+- 管理端以路径前缀 `/admin` 与其他部分区分,不单独部署,不单独占用端口
+- 两端共用同一套服务层与数据层,差异只体现在页面层与访问控制
+
+## 鉴权与权限
+
+- 角色分两级:普通用户、管理员
+- 管理端的路径在进入页面前完成身份校验与角色校验,校验不通过时不渲染管理内容
+- 校验失败的响应统一指向登录入口,不区分路径不存在与无权限两种情况
+- 管理端入口不出现在用户端的导航与页面中
+
+## 数据层
+
+- 数据库结构定义与初始化数据放在 `src/db/` 目录内
+- 连接参数从环境变量读取,不写入源码,不提交到仓库
+- 客户端与管理端共用同一套数据访问逻辑,不各自建立数据库连接
+
+## 相关文档
+
+| 文档 | 内容 |
+|:---:|:---:|
+| [`v0.1.0-客户端与管理端设计规范.md`](../docs/v0.1.0-客户端与管理端设计规范.md) | 客户端与管理端的设计规范 |
+| [`产物运行时细节约定.md`](../docs/spec/产物运行时细节约定.md) | 端口分配、监听地址与运行目录 |
+| [`仓库提交与贡献流程.md`](../docs/developer/仓库提交与贡献流程.md) | 分支、提交与合并流程 |
+| [`部署到Ubuntu服务器.md`](../docs/deploy/部署到Ubuntu服务器.md) | 服务器部署流程 |
+
+## 技术栈
+
+`Next.js 16.3.5` + `React 19.2.8` + `Tailwind CSS 4` + `MySQL`,包管理器为 `pnpm`。
+
+## 参考
+
+- [Next.js 文档](https://nextjs.org/docs)
+- [Next.js 学习教程](https://nextjs.org/learn)

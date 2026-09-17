@@ -10,4 +10,4 @@ dist/
 temp/
 .agent/
 .agents/
-v*-*.md
+# v*-*.md (停用: 版本文档需提交到仓库)
