@@ -9,12 +9,15 @@
 | 操作系统 | Ubuntu 20.04 及以上 | Node.js 与 pnpm 对 glibc 版本的要求 |
 | Node.js | `>= 20.9.0`,建议 24.x LTS | `next` 包 `package.json` 的 `engines` 字段 |
 | 包管理器 | `pnpm 11.22.0` | `src/package.json` 的 `packageManager` 字段 |
+| 数据库 | `MySQL` 服务需预先安装并处于运行状态,监听 `127.0.0.1:25010` | 项目数据层的运行依赖 |
 | 进程守护 | systemd 或 PM2 | 二选一 |
 | 反向代理 | Nginx | 对外暴露 80/443,应用只监听回环地址 |
 
 技术栈构成: `Next.js 16.3.5` + `React 19.2.8` + `Tailwind CSS 4`(经 `@tailwindcss/postcss` 处理)。
 
-数据库 `MySQL` 目前只在根 `README.md` 的技术栈表中声明,`src/package.json` 内没有任何数据库驱动,源码中也没有引用。因此本阶段部署不需要准备数据库服务,待后续接入相关代码时再补充本节。
+数据库 `MySQL` 是本项目的运行依赖。部署开始之前,它必须已经安装完毕并处于运行状态,且监听设计约定的 `127.0.0.1:25010`。搭建过程见 [MySQL服务搭建-Ubuntu.md](./MySQL服务搭建-Ubuntu.md)。应用侧的连接参数从环境变量读取,配置方式见第九节。
+
+本文件不包含 MySQL 的安装、初始化、端口配置与日常运维内容。表结构的构建与更新通过脚本完成,用法见 [scripts/README.md](../../scripts/README.md#apply_sqlpy)。
 
 ## 二、准备服务器环境
 
@@ -243,7 +246,7 @@ allowBuilds:
 
 ### 9.5 环境变量
 
-`src/.gitignore` 中忽略了 `.env*`,仓库里不含任何环境变量文件。后续接入数据库或第三方服务时,需要在服务器上手动创建 `.env` 或 `.env.production`,并保证守护进程能读到。配置文件不要提交到仓库。
+`src/.gitignore` 中忽略了 `.env*`,仓库里不含任何环境变量文件。数据库连接参数与其他敏感配置需要在服务器上手动创建 `.env` 或 `.env.production` 存放,并保证守护进程能读到。配置文件不要提交到仓库。
 
 ### 9.6 运行安全
 
