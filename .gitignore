@@ -4,3 +4,10 @@ release/
 dist/
 
 # Agent Runtime
+.workbuddy/
+
+# from AGENTS.md
+temp/
+.agent/
+.agents/
+v*-*.md
