@@ -2,7 +2,7 @@
 
 本项目是 Next.js 应用,源码集中在 `src/`,部署形态为 Node.js 常驻进程配合 Nginx 反向代理。以下流程适用于 Ubuntu 20.04 及以上的服务器。
 
-## 一 部署前提
+## 一、部署前提
 
 | 项目 | 要求 | 依据 |
 |:---:|:---:|:---:|
@@ -16,7 +16,7 @@
 
 数据库 `MySQL` 目前只在根 `README.md` 的技术栈表中声明,`src/package.json` 内没有任何数据库驱动,源码中也没有引用。因此本阶段部署不需要准备数据库服务,待后续接入相关代码时再补充本节。
 
-## 二 准备服务器环境
+## 二、准备服务器环境
 
 ### 2.1 安装 Node.js
 
@@ -74,7 +74,7 @@ pnpm -v
 sudo apt install -y nginx
 ```
 
-## 三 获取源码
+## 三、获取源码
 
 ```bash
 git clone https://github.com/XiKeOx/XiKeOx-Web.git /srv/XiKeOx-Web
@@ -83,7 +83,7 @@ cd /srv/XiKeOx-Web/src
 
 注意工作目录根部没有包管理文件,所有依赖相关的命令都在 `src/` 内执行。
 
-## 四 安装依赖
+## 四、安装依赖
 
 ```bash
 cd /srv/XiKeOx-Web/src
@@ -92,7 +92,7 @@ pnpm install --frozen-lockfile
 
 `--frozen-lockfile` 保证安装严格按 `pnpm-lock.yaml` 解析,不修改锁文件,适合部署环境。
 
-## 五 构建
+## 五、构建
 
 ```bash
 pnpm build
@@ -102,7 +102,7 @@ pnpm build
 
 构建过程需要访问外网: `src/app/layout.tsx` 通过 `next/font/google` 加载 `Geist` 与 `Geist_Mono` 字体,`next build` 会去 Google Fonts 拉取字体文件。服务器无法访问 Google Fonts 时构建会失败,处理办法见第九节。
 
-## 六 启动进程
+## 六、启动进程
 
 ### 6.1 前台试跑
 
@@ -155,7 +155,7 @@ pm2 save
 pm2 startup
 ```
 
-## 七 配置 Nginx 反向代理
+## 七、配置 Nginx 反向代理
 
 新建 `/etc/nginx/sites-available/xikeox-web`:
 
@@ -196,7 +196,7 @@ sudo ufw allow 443/tcp
 
 HTTPS 证书可用 certbot 签发,签发后把 80 端口重定向到 443。
 
-## 八 更新已有部署
+## 八、更新已有部署
 
 ```bash
 cd /srv/XiKeOx-Web
@@ -209,7 +209,7 @@ sudo systemctl restart xikeox-web
 
 顺序不可颠倒,必须在构建成功后再重启服务。使用 PM2 时最后一步改为 `pm2 restart xikeox-web`。
 
-## 九 注意事项
+## 九、注意事项
 
 ### 9.1 构建期无法访问 Google Fonts
 

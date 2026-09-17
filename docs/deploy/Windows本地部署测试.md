@@ -4,7 +4,7 @@
 
 日常改代码用 `pnpm dev` 即可,本流程刻意走 `build` + `start`,因为开发模式与生产模式的行为并不相同,只有跑通构建才算通过。
 
-## 一 环境要求
+## 一、环境要求
 
 | 项目 | 要求 | 开发机实测值 |
 |:---:|:---:|:---:|
@@ -27,7 +27,7 @@ corepack prepare pnpm@11.22.0 --activate
 npm install -g pnpm@11.22.0
 ```
 
-## 二 安装依赖
+## 二、安装依赖
 
 在 `src/` 目录下执行。工作目录根部没有包管理文件。
 
@@ -36,7 +36,7 @@ cd src
 pnpm install
 ```
 
-## 三 开发模式运行
+## 三、开发模式运行
 
 ```powershell
 pnpm dev
@@ -50,7 +50,7 @@ pnpm dev
 pnpm dev -- -p 3001
 ```
 
-## 四 生产模式本地验证
+## 四、生产模式本地验证
 
 开发模式不产生生产产物,验证必须在生产模式下进行。
 
@@ -69,7 +69,7 @@ pnpm start -- -p 3001
 
 注意 `pnpm build` 与 `pnpm start` 之间不要执行 `pnpm dev`,开发模式会改写 `.next` 目录,导致后续 `pnpm start` 启动的不是生产产物。
 
-## 五 代码检查
+## 五、代码检查
 
 ```powershell
 pnpm lint
@@ -77,7 +77,7 @@ pnpm lint
 
 规则配置见 `src/eslint.config.mjs`,基于 `eslint-config-next` 的 `core-web-vitals` 与 `typescript` 两套预设。
 
-## 六 验证清单
+## 六、验证清单
 
 - 终端构建过程无报错,`pnpm build` 正常结束
 - `pnpm start` 启动后浏览器打开 `http://localhost:3000` 能看到页面
@@ -86,7 +86,7 @@ pnpm lint
 - 浏览器控制台无资源加载失败
 - `pnpm lint` 无报错
 
-## 七 注意事项
+## 七、注意事项
 
 ### 7.1 PowerShell 阻止脚本执行
 
@@ -134,7 +134,7 @@ Windows 文件名大小写不敏感,`import` 路径大小写写错在本地不�
 
 `src/.gitignore` 中忽略了 `.env*`,仓库里不含环境变量文件。本地如需配置,自行创建 `.env.local` 一类文件,但不要提交到仓库。
 
-## 八 与 Ubuntu 部署的差异
+## 八、与 Ubuntu 部署的差异
 
 | 方面 | Windows 本地测试 | Ubuntu 服务器 |
 |:---:|:---:|:---:|
