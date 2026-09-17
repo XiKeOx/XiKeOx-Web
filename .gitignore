@@ -11,3 +11,7 @@ temp/
 .agent/
 .agents/
 # v*-*.md (停用: 版本文档需提交到仓库)
+
+# python
+__pycache__/
+*.pyc
