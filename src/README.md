@@ -13,14 +13,14 @@ pnpm install
 开发模式:
 
 ```bash
-pnpm dev -- -p 25011
+pnpm dev -p 25011
 ```
 
 生产模式:
 
 ```bash
 pnpm build
-pnpm start -- -p 25011
+pnpm start -p 25011
 ```
 
 代码检查:

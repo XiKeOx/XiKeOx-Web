@@ -39,16 +39,12 @@ pnpm install
 ## 三、开发模式运行
 
 ```powershell
-pnpm dev
+pnpm dev -p 25011
 ```
 
-默认监听 `http://localhost:3000`,改动源码后页面自动刷新。
+监听 `http://localhost:25011`,改动源码后页面自动刷新。
 
-改端口:
-
-```powershell
-pnpm dev -- -p 3001
-```
+不带端口参数时默认监听 3000,本项目统一使用设计约定的 25011,所以启动时要带上端口参数。
 
 ## 四、生产模式本地验证
 
@@ -56,16 +52,10 @@ pnpm dev -- -p 3001
 
 ```powershell
 pnpm build
-pnpm start
+pnpm start -p 25011
 ```
 
-`pnpm build` 的输出落在 `src/.next/`,`pnpm start` 以生产方式启动该产物,默认同样是 3000 端口。
-
-改端口:
-
-```powershell
-pnpm start -- -p 3001
-```
+`pnpm build` 的输出落在 `src/.next/`,`pnpm start` 以生产方式启动该产物,同样监听 25011。
 
 注意 `pnpm build` 与 `pnpm start` 之间不要执行 `pnpm dev`,开发模式会改写 `.next` 目录,导致后续 `pnpm start` 启动的不是生产产物。
 
@@ -80,7 +70,7 @@ pnpm lint
 ## 六、验证清单
 
 - 终端构建过程无报错,`pnpm build` 正常结束
-- `pnpm start` 启动后浏览器打开 `http://localhost:3000` 能看到页面
+- `pnpm start` 启动后浏览器打开 `http://localhost:25011` 能看到页面
 - 页面字体正常渲染(`Geist` 与 `Geist_Mono`)
 - 页面样式正常(Tailwind CSS 已生效)
 - 浏览器控制台无资源加载失败
@@ -101,14 +91,14 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 ### 7.2 端口被占用
 
-3000 端口被占用时 `pnpm dev` 与 `pnpm start` 都会失败。排查与释放:
+25011 端口被占用时 `pnpm dev` 与 `pnpm start` 都会失败。排查与释放:
 
 ```powershell
-netstat -ano | findstr :3000
+netstat -ano | findstr :25011
 taskkill /PID <进程号> /F
 ```
 
-也可以换端口启动,见第三节与第四节。
+也可以临时换一个端口启动,把命令里的 `-p 25011` 换成其他端口。
 
 ### 7.3 Windows 防火墙弹窗
 
@@ -140,7 +130,7 @@ Windows 文件名大小写不敏感,`import` 路径大小写写错在本地不�
 |:---:|:---:|:---:|
 | 文件名字母大小写 | 不敏感 | 敏感 |
 | 进程存活方式 | 前台窗口,关闭即停止 | systemd 或 PM2 守护 |
-| 对外访问 | 直接访问 `localhost:3000` | Nginx 反向代理后对外 |
+| 对外访问 | 直接访问 `localhost:25011` | Nginx 反向代理后对外 |
 | 依赖安装 | 本地执行一次 | 必须在服务器上重新执行 |
 | 构建 | 本地执行,主要用于验证 | 服务器上执行,产物直接投入使用 |
 

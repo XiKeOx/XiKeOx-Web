@@ -107,10 +107,10 @@ pnpm build
 ### 6.1 前台试跑
 
 ```bash
-pnpm start -- -H 127.0.0.1 -p 3000
+pnpm start -H 127.0.0.1 -p 25011
 ```
 
-确认可访问后再交给守护进程。`-H 127.0.0.1` 让应用只监听回环地址,由 Nginx 承接外部流量,避免 3000 端口直接暴露。
+确认可访问后再交给守护进程。`-H 127.0.0.1` 让应用只监听回环地址,由 Nginx 承接外部流量,避免应用端口直接暴露。
 
 ### 6.2 使用 systemd 守护
 
@@ -125,7 +125,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/srv/XiKeOx-Web/src
-ExecStart=/usr/bin/env pnpm start -- -H 127.0.0.1 -p 3000
+ExecStart=/usr/bin/env pnpm start -H 127.0.0.1 -p 25011
 Restart=on-failure
 Environment=NODE_ENV=production
 
@@ -150,7 +150,7 @@ sudo systemctl status xikeox-web
 ```bash
 npm install -g pm2
 cd /srv/XiKeOx-Web/src
-pm2 start pnpm --name xikeox-web -- start -- -H 127.0.0.1 -p 3000
+pm2 start pnpm --name xikeox-web -- start -H 127.0.0.1 -p 25011
 pm2 save
 pm2 startup
 ```
@@ -165,7 +165,7 @@ server {
     server_name example.com;
 
     location / {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:25011;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -257,8 +257,8 @@ allowBuilds:
 
 ### 9.8 端口占用
 
-默认端口 3000。若被占用,改动启动命令的 `-p` 参数并把 Nginx 的 `proxy_pass` 同步改掉:
+应用端口为设计约定的 25011。若被占用,改动启动命令的 `-p` 参数并把 Nginx 的 `proxy_pass` 同步改掉:
 
 ```bash
-ss -lntp | grep 3000
+ss -lntp | grep 25011
 ```

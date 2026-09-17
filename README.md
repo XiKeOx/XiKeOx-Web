@@ -47,6 +47,8 @@ XiKeOx-Web/
 └── src/                # 项目源码,其约束见 src/AGENTS.md
 ```
 
+> src/ 目录结构及源码说明详见 [src/README.md](src/README.md) 。
+
 
 ## 项目文档
 
@@ -77,3 +79,17 @@ XiKeOx-Web/
 | 文件或依赖 | 用途 | 路径 | 来源 |
 |:---:|:---:|:---:|:---:|
 | **AGENTS.md** | 定义部分规范与流程、约束Agent工作时 | `AGENTS.md` | https://github.com/JularDepick/AGENTS.md-Best-Practices |
+
+
+## 贡献指南
+
+详见 [CONTRIBUTING.md](./CONTRIBUTING.md) 。
+
+
+## 版权与许可证
+
+Copyright &copy; 2026 XiKeOx
+
+本仓库版权详见 [COPYRIGHT](./COPYRIGHT) 。
+
+本仓库采用 [Apache-2.0 许可证](./LICENSE) 。
