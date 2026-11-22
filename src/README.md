@@ -83,7 +83,7 @@ pnpm dev --port 25011
 ### 服务端组成
 
 - `lib/server/config.ts`: 服务端常量,会话名称与有效期,任务编号外观,凭证与口令限制,数据库连接默认值
-- `lib/server/db.ts`: 数据层唯一入口,MySQL 连接池,连接参数全部来自环境变量
+- `lib/server/db.ts`: 数据层唯一入口,嵌入式 PostgreSQL 实例生命周期与连接池管理
 - `lib/server/auth.ts`: 口令派生与校验,会话签发与读取
 - `lib/server/tasks-service.ts`: 任务业务,授权,参数校验,原子接单与状态迁移
 - `app/api/`: 接口路由,成功返回 `{data: ...}`,错误返回非 2xx 与 `{message: ...}`
@@ -97,15 +97,12 @@ pnpm dev --port 25011
 
 ### 数据库
 
+- 形态: PostgreSQL 嵌入式实例,由 `embedded-postgres` 随应用进程自动拉起与停止,无需安装或配置任何数据库服务
+- 数据目录: `src/.pgdata/`(列入 git 忽略规则),首次运行自动初始化并应用 `db/schema.sql`,可重复执行
+- 端口 `25010` 与库名等取值见 `lib/server/config.ts`,可通过环境变量 `PGPORT` `PGDATA_DIR` 覆盖
+- 应用侧与数据库统一按 UTC 处理时间
 - 结构定义位于 `db/schema.sql`,含用户表、会话表与任务表,可重复执行
-- 应用侧与数据库统一按 UTC 存取时间
-- 连接参数从环境变量读取: `MYSQL_HOST` `MYSQL_PORT` `MYSQL_USER` `MYSQL_PASSWORD` `MYSQL_DATABASE`,未设置时按 `lib/server/config.ts` 默认值连接 `127.0.0.1:25010` 的 `xikeox_web`
-- 数据层依赖 `mysql2` 驱动,位于 `package.json` 的 dependencies
-- 建库建表可使用辅助脚本:
-
-```bash
-python scripts/apply_sql.py --host 127.0.0.1 --port 25010 --user root --password 你的密码 --charset utf8mb4 --sqlpath ./src/db
-```
+- 数据目录承载唯一业务数据,注意备份; 生产环境同样使用嵌入式形态,形态说明见 `../docs/deploy/数据库形态-嵌入式PostgreSQL.md`
 
 ### 任务接口
 
@@ -162,8 +159,9 @@ src/
 
 ## 数据层
 
+- 数据库为嵌入式 PostgreSQL,实例由应用进程托管,形态说明见 `lib/server/` 与 `../docs/deploy/数据库形态-嵌入式PostgreSQL.md`
 - 数据库结构定义与初始化数据放在 `src/db/` 目录内
-- 连接参数从环境变量读取,不写入源码,不提交到仓库
+- 端口与数据目录取值集中在 `lib/server/config.ts`,敏感配置不提交到仓库
 - 客户端与管理端共用同一套数据访问逻辑,不各自建立数据库连接
 
 ## 相关文档
@@ -177,7 +175,7 @@ src/
 
 ## 技术栈
 
-`Next.js 16.3.5` + `React 19.2.8` + `Tailwind CSS 4` + `MySQL`,包管理器为 `pnpm`。
+`Next.js 16.3.5` + `React 19.2.8` + `Tailwind CSS 4` + `PostgreSQL`(嵌入式),包管理器为 `pnpm`。
 
 ## 开发检查
 

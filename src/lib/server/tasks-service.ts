@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import type { RowDataPacket, ResultSetHeader } from "mysql2";
-import { getPool } from "./db";
+import type { QueryResultRow } from "pg";
+import { getPool, withClient } from "./db";
 import { ApiError } from "./api";
 import { ORDER_ID_PREFIX, ORDER_ID_RANDOM_BYTES } from "./config";
 import { validateDraft, type Task, type TaskDraft, type TaskStatus, type TaskType, type User } from "../tasks";
@@ -16,7 +16,7 @@ const STATUS = {
   cancelled: "已取消",
 } as const;
 
-type TaskRow = RowDataPacket & {
+type TaskRow = QueryResultRow & {
   order_id: string;
   title: string;
   order_type: TaskType;
@@ -86,14 +86,14 @@ function requireVerified(user: User): void {
 export async function listTasks(scope: "market" | "mine", user: User): Promise<Task[]> {
   const pool = getPool();
   const result = scope === "market"
-    ? await pool.query(SELECT_TASK + " WHERE t.status = ? ORDER BY t.created_at DESC LIMIT 200", [STATUS.pending])
-    : await pool.query(SELECT_TASK + " WHERE t.publisher_id = ? OR t.taker_id = ? ORDER BY t.updated_at DESC LIMIT 200", [user.user_id, user.user_id]);
-  return (result[0] as TaskRow[]).map(row => viewTask(row, user));
+    ? await pool.query(SELECT_TASK + " WHERE t.status = $1 ORDER BY t.created_at DESC LIMIT 200", [STATUS.pending])
+    : await pool.query(SELECT_TASK + " WHERE t.publisher_id = $1 OR t.taker_id = $2 ORDER BY t.updated_at DESC LIMIT 200", [user.user_id, user.user_id]);
+  return (result.rows as unknown as TaskRow[]).map(row => viewTask(row, user));
 }
 
 export async function getTaskView(id: string, user: User): Promise<Task> {
-  const result = await getPool().query(SELECT_TASK + " WHERE t.order_id = ?", [id]);
-  const row = (result[0] as TaskRow[])[0];
+  const result = await getPool().query(SELECT_TASK + " WHERE t.order_id = $1", [id]);
+  const row = result.rows[0] as TaskRow | undefined;
   if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
   return viewTask(row, user);
 }
@@ -110,12 +110,12 @@ export async function createTask(draft: TaskDraft, user: User): Promise<Task> {
   const expectTime = new Date(Date.parse(draft.expect_time));
   const orderId = ORDER_ID_PREFIX + randomBytes(ORDER_ID_RANDOM_BYTES).toString("hex").toUpperCase();
   try {
-    await getPool().execute(
-      "INSERT INTO tasks (order_id, title, order_type, publisher_id, pickup_location, delivery_location, expect_time, fee, item_note, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    await getPool().query(
+      "INSERT INTO tasks (order_id, title, order_type, publisher_id, pickup_location, delivery_location, expect_time, fee, item_note, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
       [orderId, title, draft.order_type, user.user_id, draft.pickup_location, draft.delivery_location, expectTime, draft.fee, itemNote, STATUS.pending],
     );
   } catch (error) {
-    if ((error as { code?: string }).code === "ER_DUP_ENTRY") throw new ApiError(409, "任务编号生成冲突，请重试");
+    if ((error as { code?: string }).code === "23505") throw new ApiError(409, "任务编号生成冲突，请重试");
     throw error;
   }
   return getTaskView(orderId, user);
@@ -125,13 +125,13 @@ export async function claimTask(id: string, user: User): Promise<Task> {
   requireVerified(user);
   if (user.role !== "runner") throw new ApiError(403, "仅跑腿员可以接单");
   /* 原子接单: 单条 UPDATE 的 WHERE 条件保证同一任务不会被重复接取 */
-  const result = await getPool().execute(
-    "UPDATE tasks SET taker_id = ? WHERE order_id = ? AND status = ? AND taker_id IS NULL AND publisher_id <> ?",
+  const result = await getPool().query(
+    "UPDATE tasks SET taker_id = $1 WHERE order_id = $2 AND status = $3 AND taker_id IS NULL AND publisher_id <> $4",
     [user.user_id, id, STATUS.pending, user.user_id],
   );
-  if ((result[0] as ResultSetHeader).affectedRows === 0) {
-    const detail = await getPool().query(SELECT_TASK + " WHERE t.order_id = ?", [id]);
-    const row = (detail[0] as TaskRow[])[0];
+  if (result.rowCount === 0) {
+    const detail = await getPool().query(SELECT_TASK + " WHERE t.order_id = $1", [id]);
+    const row = detail.rows[0] as TaskRow | undefined;
     if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
     if (row.publisher_id === user.user_id) throw new ApiError(403, "不能接取自己发布的任务");
     throw new ApiError(409, "任务状态已变化，请刷新后重试");
@@ -139,7 +139,7 @@ export async function claimTask(id: string, user: User): Promise<Task> {
   return getTaskView(id, user);
 }
 
-/* 通用状态迁移: 事务内锁定任务行,由 guard 校验当前身份与状态,再执行更新 */
+/* 通用状态迁移: 事务内锁定任务行,由 guard 校验当前身份与状态,再执行更新; updated_at 由服务层统一刷新 */
 async function transitionTask(
   id: string,
   user: User,
@@ -148,21 +148,20 @@ async function transitionTask(
   params: unknown[],
 ): Promise<Task> {
   requireVerified(user);
-  const conn = await getPool().getConnection();
-  try {
-    await conn.beginTransaction();
-    const locked = await conn.query(SELECT_TASK + " WHERE t.order_id = ? FOR UPDATE", [id]);
-    const row = (locked[0] as TaskRow[])[0];
-    if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
-    guard(row);
-    await conn.query("UPDATE tasks SET " + setClause + " WHERE order_id = ?", [...params, id]);
-    await conn.commit();
-  } catch (error) {
-    try { await conn.rollback(); } catch { /* 回滚失败时仅保留原异常 */ }
-    throw error;
-  } finally {
-    conn.release();
-  }
+  await withClient(async client => {
+    await client.query("BEGIN");
+    try {
+      const locked = await client.query(SELECT_TASK + " WHERE t.order_id = $1 FOR UPDATE", [id]);
+      const row = locked.rows[0] as TaskRow | undefined;
+      if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
+      guard(row);
+      await client.query("UPDATE tasks SET " + setClause + ", updated_at = now() WHERE order_id = $" + (params.length + 1), [...params, id]);
+      await client.query("COMMIT");
+    } catch (error) {
+      try { await client.query("ROLLBACK"); } catch { /* 回滚失败时仅保留原异常 */ }
+      throw error;
+    }
+  });
   return getTaskView(id, user);
 }
 
@@ -170,14 +169,14 @@ export async function startTask(id: string, user: User): Promise<Task> {
   return transitionTask(id, user, row => {
     if (row.taker_id !== user.user_id) throw new ApiError(403, "只有接单者可以开始配送");
     if (row.status !== STATUS.claimed) throw new ApiError(409, "任务状态已变化，请刷新后重试");
-  }, "status = ?", [STATUS.running]);
+  }, "status = $1", [STATUS.running]);
 }
 
 export async function deliverTask(id: string, user: User, proofDataUrl: string): Promise<Task> {
   return transitionTask(id, user, row => {
     if (row.taker_id !== user.user_id) throw new ApiError(403, "只有接单者可以提交送达凭证");
     if (row.status !== STATUS.running) throw new ApiError(409, "任务状态已变化，请刷新后重试");
-  }, "status = ?, proof_url = ?", [STATUS.review, proofDataUrl]);
+  }, "status = $1, proof_url = $2", [STATUS.review, proofDataUrl]);
 }
 
 export async function confirmTask(id: string, user: User): Promise<Task> {
@@ -185,7 +184,7 @@ export async function confirmTask(id: string, user: User): Promise<Task> {
     if (row.publisher_id !== user.user_id) throw new ApiError(403, "只有发布者可以确认完成");
     if (row.status !== STATUS.review) throw new ApiError(409, "任务状态已变化，请刷新后重试");
     if (!row.proof_url) throw new ApiError(409, "缺少送达凭证，暂时无法确认完成");
-  }, "status = ?", [STATUS.done]);
+  }, "status = $1", [STATUS.done]);
 }
 
 export async function cancelTask(id: string, user: User, reason: string): Promise<Task> {
@@ -195,5 +194,5 @@ export async function cancelTask(id: string, user: User, reason: string): Promis
     const ownerCancel = row.publisher_id === user.user_id && row.status === STATUS.pending;
     const participantCancel = (row.publisher_id === user.user_id || row.taker_id === user.user_id) && row.status === STATUS.claimed;
     if (!ownerCancel && !participantCancel) throw new ApiError(409, "当前身份或任务状态不允许取消，请刷新后检查任务状态");
-  }, "status = ?, cancel_reason = ?, cancel_by = ?", [STATUS.cancelled, trimmed, user.user_id]);
+  }, "status = $1, cancel_reason = $2, cancel_by = $3", [STATUS.cancelled, trimmed, user.user_id]);
 }
