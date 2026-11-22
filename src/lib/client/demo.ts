@@ -1,0 +1,103 @@
+import { CAMPUS_LOCATIONS, canAct, isParticipant, isTask, validateDraft, type Task, type TaskAction, type TaskDraft, type User } from "../tasks";
+
+export const DEMO_USERS: User[] = [
+  { user_id: "demo-publisher", display_name: "林同学", role: "publisher", verified: true },
+  { user_id: "demo-runner", display_name: "周同学", role: "runner", verified: true },
+];
+export const DEMO_STORAGE_KEY = "xikeox.frontend-demo.v1";
+export const DEMO_ACTOR_KEY = "xikeox.frontend-actor.v1";
+type DemoState = { version: 1; tasks: Task[] };
+
+function makeSeed(): DemoState {
+  const now = Date.now();
+  const rows: [string, Task["order_type"], number, number, string, string, Task["status"], string, string | null][] = [
+    ["帮忙取一件快递，送到公寓楼下", "代取", 5, 60, "校园快递服务站", "学生公寓1栋", "待接单", "demo-other-a", null],
+    ["去图书馆还两本书", "代送", 6, 90, "学生公寓2栋", "图书馆", "待接单", "demo-publisher", null],
+    ["顺路带一份食堂晚餐", "代买", 4, 45, "第一食堂", "学生公寓3栋", "待接单", "demo-other-b", null],
+    ["把资料送到第二教学楼", "代送", 8, 120, "第一教学楼", "第二教学楼", "待接单", "demo-other-c", null],
+    ["代取一件小包裹，不重", "代取", 3, 150, "校园快递服务站", "学生公寓2栋", "待接单", "demo-other-d", null],
+    ["带一本练习本到活动中心", "代买", 5, 180, "第一教学楼", "大学生活动中心", "待接单", "demo-other-e", null],
+    ["取回遗落在教室的笔记本", "代取", 6, 80, "第二教学楼", "学生公寓1栋", "已接单", "demo-publisher", "demo-runner"],
+    ["送一份打印资料到图书馆", "代送", 5, 110, "第一教学楼", "图书馆", "进行中", "demo-other-f", "demo-runner"],
+    ["帮忙把雨伞带到公寓", "代送", 4, 130, "大学生活动中心", "学生公寓1栋", "已完成", "demo-publisher", "demo-runner"],
+  ];
+  return { version: 1, tasks: rows.map((row, i) => ({ order_id: `XKO-DEMO-${String(i + 1).padStart(3, "0")}`, title: row[0], order_type: row[1], fee: row[2], expect_time: new Date(now + row[3] * 60000).toISOString(), pickup_location: row[4], delivery_location: row[5], status: row[6], publisher_id: row[7], publisher_name: row[7] === "demo-publisher" ? "林同学" : ["许同学", "林同学", "陈同学", "顾同学", "吴同学", "陆同学", "林同学", "许同学", "林同学"][i], taker_id: row[8], taker_name: row[8] ? "周同学" : null, item_note: "这是虚构的演示任务，请勿用于真实配送。交接时核对物品与地点。", created_at: new Date(now - (i + 1) * 120000).toISOString(), updated_at: new Date(now - 60000).toISOString() })) };
+}
+
+export function saveDemo(state: DemoState) {
+  try { localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state)); }
+  catch { throw new Error("浏览器无法保存演示数据，可能存储空间不足或被禁用。请先移除过大的凭证图片或更换浏览器后重试。"); }
+}
+
+export function readDemo(): DemoState {
+  const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+  if (!raw) { const seed = makeSeed(); saveDemo(seed); return seed; }
+  try {
+    const state = JSON.parse(raw);
+    if (state.version !== 1 || !Array.isArray(state.tasks) || !state.tasks.every(isTask) || new Set(state.tasks.map((task: Task) => task.order_id)).size !== state.tasks.length) throw new Error();
+    return state;
+  } catch { throw new Error("演示数据格式不正确。可使用侧栏的“重置演示”重新载入示例；已有演示记录将被清除。"); }
+}
+
+export function currentDemoUser() {
+  return DEMO_USERS.find(user => user.user_id === localStorage.getItem(DEMO_ACTOR_KEY)) || DEMO_USERS[0];
+}
+
+export function publicTask(task: Task): Task {
+  const { item_note, proof_url, cancel_reason, cancel_by, ...summary } = task;
+  void item_note; void proof_url; void cancel_reason; void cancel_by;
+  return summary;
+}
+
+export function demoSnapshot(user: User) {
+  return readDemo().tasks.filter(task => task.status === "待接单" || isParticipant(task, user)).map(task => isParticipant(task, user) ? task : publicTask(task));
+}
+
+export function resetDemo() { saveDemo(makeSeed()); }
+
+export function createDemoTask(draft: TaskDraft, user: User): Task {
+  if (user.role !== "publisher" || !user.verified) throw new Error("仅已认证的发布者可以发布任务");
+  const errors = validateDraft(draft);
+  if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
+  const state = readDemo();
+  const now = new Date().toISOString();
+  const task: Task = { ...draft, title: draft.title.trim(), item_note: draft.item_note?.trim() || "", order_id: `XKO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, publisher_id: user.user_id, publisher_name: user.display_name, taker_id: null, taker_name: null, status: "待接单", created_at: now, updated_at: now };
+  state.tasks.unshift(task); saveDemo(state); return task;
+}
+
+export function updateDemoTask(id: string, action: TaskAction, user: User, payload?: string): Task {
+  const state = readDemo();
+  const task = state.tasks.find(item => item.order_id === id);
+  if (!task) throw new Error("任务不存在或已经移除，请刷新后重试");
+  if (!canAct(task, user, action)) throw new Error("当前身份或任务状态不允许此操作，请刷新后检查任务状态");
+  if (action === "claim") { task.taker_id = user.user_id; task.taker_name = user.display_name; task.status = "已接单"; }
+  if (action === "start") task.status = "进行中";
+  if (action === "deliver") {
+    if (!payload || !/^data:image\/(jpeg|png|webp);base64,/.test(payload)) throw new Error("请先提供有效的送达凭证图片");
+    task.proof_url = payload; task.status = "待确认";
+  }
+  if (action === "confirm") {
+    if (!task.proof_url) throw new Error("缺少送达凭证，暂时无法确认完成");
+    task.status = "已完成";
+  }
+  if (action === "cancel") {
+    if (!payload?.trim() || payload.trim().length > 200) throw new Error("请填写1—200字的取消原因");
+    task.cancel_reason = payload.trim(); task.cancel_by = user.user_id; task.status = "已取消";
+  }
+  task.updated_at = new Date().toISOString(); saveDemo(state); return task;
+}
+
+export async function proofToDataUrl(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("无法读取这张图片，请选择有效的JPG、PNG或WebP图片"); });
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("当前浏览器无法处理凭证图片");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.72);
+  } finally { bitmap.close(); }
+}
+
+export { CAMPUS_LOCATIONS };
