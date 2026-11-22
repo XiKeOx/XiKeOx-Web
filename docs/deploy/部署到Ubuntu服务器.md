@@ -2,21 +2,24 @@
 
 本项目是 Next.js 应用,源码集中在 `src/`,部署形态为 Node.js 常驻进程配合 Nginx 反向代理。以下流程适用于 Ubuntu 20.04 及以上的服务器。
 
-## 一 部署前提
+## 一、部署前提
 
 | 项目 | 要求 | 依据 |
 |:---:|:---:|:---:|
 | 操作系统 | Ubuntu 20.04 及以上 | Node.js 与 pnpm 对 glibc 版本的要求 |
 | Node.js | `>= 20.9.0`,建议 24.x LTS | `next` 包 `package.json` 的 `engines` 字段 |
 | 包管理器 | `pnpm 11.22.0` | `src/package.json` 的 `packageManager` 字段 |
+| 数据库 | `MySQL` 服务需预先安装并处于运行状态,监听 `127.0.0.1:25010` | 项目数据层的运行依赖 |
 | 进程守护 | systemd 或 PM2 | 二选一 |
 | 反向代理 | Nginx | 对外暴露 80/443,应用只监听回环地址 |
 
 技术栈构成: `Next.js 16.3.5` + `React 19.2.8` + `Tailwind CSS 4`(经 `@tailwindcss/postcss` 处理)。
 
-数据库 `MySQL` 目前只在根 `README.md` 的技术栈表中声明,`src/package.json` 内没有任何数据库驱动,源码中也没有引用。因此本阶段部署不需要准备数据库服务,待后续接入相关代码时再补充本节。
+数据库 `MySQL` 是本项目的运行依赖。部署开始之前,它必须已经安装完毕并处于运行状态,且监听设计约定的 `127.0.0.1:25010`。搭建过程见 [MySQL服务搭建-Ubuntu.md](./MySQL服务搭建-Ubuntu.md)。应用侧的连接参数从环境变量读取,配置方式见第九节。
 
-## 二 准备服务器环境
+本文件不包含 MySQL 的安装、初始化、端口配置与日常运维内容。表结构的构建与更新通过脚本完成,用法见 [scripts/README.md](../../scripts/README.md#apply_sqlpy)。
+
+## 二、准备服务器环境
 
 ### 2.1 安装 Node.js
 
@@ -74,7 +77,7 @@ pnpm -v
 sudo apt install -y nginx
 ```
 
-## 三 获取源码
+## 三、获取源码
 
 ```bash
 git clone https://github.com/XiKeOx/XiKeOx-Web.git /srv/XiKeOx-Web
@@ -83,7 +86,7 @@ cd /srv/XiKeOx-Web/src
 
 注意工作目录根部没有包管理文件,所有依赖相关的命令都在 `src/` 内执行。
 
-## 四 安装依赖
+## 四、安装依赖
 
 ```bash
 cd /srv/XiKeOx-Web/src
@@ -92,7 +95,7 @@ pnpm install --frozen-lockfile
 
 `--frozen-lockfile` 保证安装严格按 `pnpm-lock.yaml` 解析,不修改锁文件,适合部署环境。
 
-## 五 构建
+## 五、构建
 
 ```bash
 pnpm build
@@ -102,15 +105,15 @@ pnpm build
 
 构建过程需要访问外网: `src/app/layout.tsx` 通过 `next/font/google` 加载 `Geist` 与 `Geist_Mono` 字体,`next build` 会去 Google Fonts 拉取字体文件。服务器无法访问 Google Fonts 时构建会失败,处理办法见第九节。
 
-## 六 启动进程
+## 六、启动进程
 
 ### 6.1 前台试跑
 
 ```bash
-pnpm start -- -H 127.0.0.1 -p 3000
+pnpm start -H 127.0.0.1 -p 25011
 ```
 
-确认可访问后再交给守护进程。`-H 127.0.0.1` 让应用只监听回环地址,由 Nginx 承接外部流量,避免 3000 端口直接暴露。
+确认可访问后再交给守护进程。`-H 127.0.0.1` 让应用只监听回环地址,由 Nginx 承接外部流量,避免应用端口直接暴露。
 
 ### 6.2 使用 systemd 守护
 
@@ -125,7 +128,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/srv/XiKeOx-Web/src
-ExecStart=/usr/bin/env pnpm start -- -H 127.0.0.1 -p 3000
+ExecStart=/usr/bin/env pnpm start -H 127.0.0.1 -p 25011
 Restart=on-failure
 Environment=NODE_ENV=production
 
@@ -150,12 +153,12 @@ sudo systemctl status xikeox-web
 ```bash
 npm install -g pm2
 cd /srv/XiKeOx-Web/src
-pm2 start pnpm --name xikeox-web -- start -- -H 127.0.0.1 -p 3000
+pm2 start pnpm --name xikeox-web -- start -H 127.0.0.1 -p 25011
 pm2 save
 pm2 startup
 ```
 
-## 七 配置 Nginx 反向代理
+## 七、配置 Nginx 反向代理
 
 新建 `/etc/nginx/sites-available/xikeox-web`:
 
@@ -165,7 +168,7 @@ server {
     server_name example.com;
 
     location / {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:25011;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -196,7 +199,7 @@ sudo ufw allow 443/tcp
 
 HTTPS 证书可用 certbot 签发,签发后把 80 端口重定向到 443。
 
-## 八 更新已有部署
+## 八、更新已有部署
 
 ```bash
 cd /srv/XiKeOx-Web
@@ -209,7 +212,7 @@ sudo systemctl restart xikeox-web
 
 顺序不可颠倒,必须在构建成功后再重启服务。使用 PM2 时最后一步改为 `pm2 restart xikeox-web`。
 
-## 九 注意事项
+## 九、注意事项
 
 ### 9.1 构建期无法访问 Google Fonts
 
@@ -243,7 +246,7 @@ allowBuilds:
 
 ### 9.5 环境变量
 
-`src/.gitignore` 中忽略了 `.env*`,仓库里不含任何环境变量文件。后续接入数据库或第三方服务时,需要在服务器上手动创建 `.env` 或 `.env.production`,并保证守护进程能读到。配置文件不要提交到仓库。
+`src/.gitignore` 中忽略了 `.env*`,仓库里不含任何环境变量文件。数据库连接参数与其他敏感配置需要在服务器上手动创建 `.env` 或 `.env.production` 存放,并保证守护进程能读到。配置文件不要提交到仓库。
 
 ### 9.6 运行安全
 
@@ -257,8 +260,8 @@ allowBuilds:
 
 ### 9.8 端口占用
 
-默认端口 3000。若被占用,改动启动命令的 `-p` 参数并把 Nginx 的 `proxy_pass` 同步改掉:
+应用端口为设计约定的 25011。若被占用,改动启动命令的 `-p` 参数并把 Nginx 的 `proxy_pass` 同步改掉:
 
 ```bash
-ss -lntp | grep 3000
+ss -lntp | grep 25011
 ```

@@ -4,7 +4,7 @@
 
 日常改代码用 `pnpm dev` 即可,本流程刻意走 `build` + `start`,因为开发模式与生产模式的行为并不相同,只有跑通构建才算通过。
 
-## 一 环境要求
+## 一、环境要求
 
 | 项目 | 要求 | 开发机实测值 |
 |:---:|:---:|:---:|
@@ -12,7 +12,11 @@
 | Node.js | `>= 20.9.0`,建议 24.x LTS | `v24.21.0` |
 | pnpm | 由 `packageManager` 锁定为 `11.22.0` | 全局 `12.4.2`,运行时自动切换至 `11.22.0` |
 | 浏览器 | 任意现代浏览器 | |
-| 数据库 | 本阶段无需 | 已装 MySQL,但项目尚未接入 |
+| 数据库 | `MySQL` 服务需预先安装并处于运行状态,监听 `127.0.0.1:25010` | 已装 MySQL 9.5,当前未运行 |
+
+MySQL 是本项目的运行依赖。开始本流程之前,需要先确认本机的 MySQL 服务已经启动,并监听设计约定的 `127.0.0.1:25010`。搭建过程见 [MySQL服务搭建-Windows.md](./MySQL服务搭建-Windows.md)。
+
+本文件不包含 MySQL 的安装、初始化与端口配置内容。表结构的构建与更新通过脚本完成,用法见 [scripts/README.md](../../scripts/README.md#apply_sqlpy)。
 
 Node.js 版本下限来自 `next` 包 `package.json` 的 `engines` 字段。pnpm 版本由 `src/package.json` 的 `packageManager` 字段锁定,若执行 `pnpm -v` 得到的不是 `11.22.0`,说明自动切换未生效,手动对齐:
 
@@ -27,7 +31,7 @@ corepack prepare pnpm@11.22.0 --activate
 npm install -g pnpm@11.22.0
 ```
 
-## 二 安装依赖
+## 二、安装依赖
 
 在 `src/` 目录下执行。工作目录根部没有包管理文件。
 
@@ -36,40 +40,30 @@ cd src
 pnpm install
 ```
 
-## 三 开发模式运行
+## 三、开发模式运行
 
 ```powershell
-pnpm dev
+pnpm dev -p 25011
 ```
 
-默认监听 `http://localhost:3000`,改动源码后页面自动刷新。
+监听 `http://localhost:25011`,改动源码后页面自动刷新。
 
-改端口:
+不带端口参数时默认监听 3000,本项目统一使用设计约定的 25011,所以启动时要带上端口参数。
 
-```powershell
-pnpm dev -- -p 3001
-```
-
-## 四 生产模式本地验证
+## 四、生产模式本地验证
 
 开发模式不产生生产产物,验证必须在生产模式下进行。
 
 ```powershell
 pnpm build
-pnpm start
+pnpm start -p 25011
 ```
 
-`pnpm build` 的输出落在 `src/.next/`,`pnpm start` 以生产方式启动该产物,默认同样是 3000 端口。
-
-改端口:
-
-```powershell
-pnpm start -- -p 3001
-```
+`pnpm build` 的输出落在 `src/.next/`,`pnpm start` 以生产方式启动该产物,同样监听 25011。
 
 注意 `pnpm build` 与 `pnpm start` 之间不要执行 `pnpm dev`,开发模式会改写 `.next` 目录,导致后续 `pnpm start` 启动的不是生产产物。
 
-## 五 代码检查
+## 五、代码检查
 
 ```powershell
 pnpm lint
@@ -77,16 +71,16 @@ pnpm lint
 
 规则配置见 `src/eslint.config.mjs`,基于 `eslint-config-next` 的 `core-web-vitals` 与 `typescript` 两套预设。
 
-## 六 验证清单
+## 六、验证清单
 
 - 终端构建过程无报错,`pnpm build` 正常结束
-- `pnpm start` 启动后浏览器打开 `http://localhost:3000` 能看到页面
+- `pnpm start` 启动后浏览器打开 `http://localhost:25011` 能看到页面
 - 页面字体正常渲染(`Geist` 与 `Geist_Mono`)
 - 页面样式正常(Tailwind CSS 已生效)
 - 浏览器控制台无资源加载失败
 - `pnpm lint` 无报错
 
-## 七 注意事项
+## 七、注意事项
 
 ### 7.1 PowerShell 阻止脚本执行
 
@@ -101,14 +95,14 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 ### 7.2 端口被占用
 
-3000 端口被占用时 `pnpm dev` 与 `pnpm start` 都会失败。排查与释放:
+25011 端口被占用时 `pnpm dev` 与 `pnpm start` 都会失败。排查与释放:
 
 ```powershell
-netstat -ano | findstr :3000
+netstat -ano | findstr :25011
 taskkill /PID <进程号> /F
 ```
 
-也可以换端口启动,见第三节与第四节。
+也可以临时换一个端口启动,把命令里的 `-p 25011` 换成其他端口。
 
 ### 7.3 Windows 防火墙弹窗
 
@@ -134,13 +128,13 @@ Windows 文件名大小写不敏感,`import` 路径大小写写错在本地不�
 
 `src/.gitignore` 中忽略了 `.env*`,仓库里不含环境变量文件。本地如需配置,自行创建 `.env.local` 一类文件,但不要提交到仓库。
 
-## 八 与 Ubuntu 部署的差异
+## 八、与 Ubuntu 部署的差异
 
 | 方面 | Windows 本地测试 | Ubuntu 服务器 |
 |:---:|:---:|:---:|
 | 文件名字母大小写 | 不敏感 | 敏感 |
 | 进程存活方式 | 前台窗口,关闭即停止 | systemd 或 PM2 守护 |
-| 对外访问 | 直接访问 `localhost:3000` | Nginx 反向代理后对外 |
+| 对外访问 | 直接访问 `localhost:25011` | Nginx 反向代理后对外 |
 | 依赖安装 | 本地执行一次 | 必须在服务器上重新执行 |
 | 构建 | 本地执行,主要用于验证 | 服务器上执行,产物直接投入使用 |
 
