@@ -78,17 +78,53 @@ pnpm dev --port 25011
 
 接口模式调用同源 `/api` 并使用会话 Cookie,不会在接口失败时切换到虚构数据
 
-传输与字段适配集中在 `lib/client/tasks-api.ts`,接口提案尚待后端组员确认
+传输与字段适配集中在 `lib/client/tasks-api.ts`
 
-后端需完成 `/api/auth/me`、任务列表/创建/详情及 claim、progress、confirm、cancel 接口,返回 `{data: ...}`,错误返回非2xx与 `{message: ...}`
+### 服务端组成
 
-服务端须自行完成身份校验、归属授权、参数校验、原子接单和状态迁移,禁止依赖客户端判断
+- `lib/server/config.ts`: 服务端常量,会话名称与有效期,任务编号外观,凭证与口令限制,数据库连接默认值
+- `lib/server/db.ts`: 数据层唯一入口,MySQL 连接池,连接参数全部来自环境变量
+- `lib/server/auth.ts`: 口令派生与校验,会话签发与读取
+- `lib/server/tasks-service.ts`: 任务业务,授权,参数校验,原子接单与状态迁移
+- `app/api/`: 接口路由,成功返回 `{data: ...}`,错误返回非 2xx 与 `{message: ...}`
+
+### 认证
+
+- 学号即登录账号,口令以 scrypt 派生存储,注册时确定业务身份,默认视为已认证
+- 会话凭证为 HttpOnly Cookie,有效期 7 天,过期即失效,不留宽限期
+- 服务端自行完成身份校验、归属授权、参数校验、原子接单和状态迁移,禁止依赖客户端判断
+- `/api/auth/register` 注册并登录, `/api/auth/login` 登录, `/api/auth/logout` 登出, `/api/auth/me` 当前用户
+
+### 数据库
+
+- 结构定义位于 `db/schema.sql`,含用户表、会话表与任务表,可重复执行
+- 应用侧与数据库统一按 UTC 存取时间
+- 连接参数从环境变量读取: `MYSQL_HOST` `MYSQL_PORT` `MYSQL_USER` `MYSQL_PASSWORD` `MYSQL_DATABASE`,未设置时按 `lib/server/config.ts` 默认值连接 `127.0.0.1:25010` 的 `xikeox_web`
+- 数据层依赖 `mysql2` 驱动,位于 `package.json` 的 dependencies
+- 建库建表可使用辅助脚本:
+
+```bash
+python scripts/apply_sql.py --host 127.0.0.1 --port 25010 --user root --password 你的密码 --charset utf8mb4 --sqlpath ./src/db
+```
+
+### 任务接口
+
+| 接口 | 方法 | 说明 |
+|:---:|:---:|:---:|
+| `/api/tasks?scope=market` | GET | 待接单任务,非参与者隐藏物品说明等隐私字段 |
+| `/api/tasks?scope=mine` | GET | 本人发布或接取的任务 |
+| `/api/tasks` | POST | 发布任务,仅发布者,服务端复用 `lib/tasks.ts` 同一套校验规则 |
+| `/api/tasks/[id]` | GET | 任务详情,参与者可见全部字段 |
+| `/api/tasks/[id]/claim` | POST | 接单,单条 UPDATE 保证不重复接取,冲突返回 409 |
+| `/api/tasks/[id]/progress` | POST | JSON `{status: "进行中"}` 开始配送; FormData `{status: "待确认", proof: 图片}` 提交凭证 |
+| `/api/tasks/[id]/confirm` | POST | 发布者确认完成,要求已存在送达凭证 |
+| `/api/tasks/[id]/cancel` | POST | `{reason: "..."}` 取消,按规则校验发起人身份与任务状态 |
 
 `lib/tasks.ts` 集中定义任务类型、状态、字段、地点列表与页面作者信息,`lib/client/demo.ts` 仅用于本地演示
 
-演示地点须与组内真实校园白名单统一,`title` 摘要字段、取消接口及凭证存储形式也须确认
+演示地点须与组内真实校园白名单统一,`title` 摘要字段须确认;送达凭证当前以 data URL 形式存于任务表
 
-当前未实现真实登录认证、管理后台、数据库、在线支付、自动确认、评价和投诉
+当前未实现管理后台、在线支付、自动确认、评价和投诉
 
 ## 目录组织
 
