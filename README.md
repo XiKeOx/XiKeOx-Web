@@ -20,7 +20,7 @@
 |:---:|:---:|
 | 语言环境 | `Node.js v24.21.0 LTS` |
 | 前后端框架 | `Next.js v16.3.5 LTS` |
-| 数据库 | `MySQL` |
+| 数据库 | `PostgreSQL`(嵌入式部署,由 `embedded-postgres` 随应用进程起停) |
 | 包管理器 | `pnpm` |
 
 

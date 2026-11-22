@@ -12,11 +12,11 @@
 | Node.js | `>= 20.9.0`,建议 24.x LTS | `v24.21.0` |
 | pnpm | 由 `packageManager` 锁定为 `11.22.0` | 全局 `12.4.2`,运行时自动切换至 `11.22.0` |
 | 浏览器 | 任意现代浏览器 | |
-| 数据库 | `MySQL` 服务需预先安装并处于运行状态,监听 `127.0.0.1:25010` | 已装 MySQL 9.5,当前未运行 |
+| 数据库 | 无需预装; 应用内置嵌入式 PostgreSQL,随应用起停,监听 `127.0.0.1:25010` | 无需安装 |
 
-MySQL 是本项目的运行依赖。开始本流程之前,需要先确认本机的 MySQL 服务已经启动,并监听设计约定的 `127.0.0.1:25010`。搭建过程见 [MySQL服务搭建-Windows.md](./MySQL服务搭建-Windows.md)。
+数据库为嵌入式 PostgreSQL,由应用进程通过 `embedded-postgres` 托管,随 `pnpm dev` 与 `pnpm start` 自动启动与停止,无需在本机安装任何数据库服务。形态与数据目录说明见 [数据库形态-嵌入式PostgreSQL.md](./数据库形态-嵌入式PostgreSQL.md)。
 
-本文件不包含 MySQL 的安装、初始化与端口配置内容。表结构的构建与更新通过脚本完成,用法见 [scripts/README.md](../../scripts/README.md#apply_sqlpy)。
+表结构由应用在首次运行时自动初始化并应用 `src/db/schema.sql`,不需要手工建库。数据目录位于 `src/.pgdata/`,承载唯一业务数据。
 
 Node.js 版本下限来自 `next` 包 `package.json` 的 `engines` 字段。pnpm 版本由 `src/package.json` 的 `packageManager` 字段锁定,若执行 `pnpm -v` 得到的不是 `11.22.0`,说明自动切换未生效,手动对齐:
 
@@ -102,7 +102,7 @@ netstat -ano | findstr :25011
 taskkill /PID <进程号> /F
 ```
 
-也可以临时换一个端口启动,把命令里的 `-p 25011` 换成其他端口。
+也可以临时换一个端口启动,把命令里的 `-p 25011` 换成其他端口。嵌入式数据库监听 25010,若被占用可设置环境变量 `PGPORT` 换端口; 应用启动时会复用仍在监听的既有实例,无需手工清理。
 
 ### 7.3 Windows 防火墙弹窗
 
