@@ -1,36 +1,83 @@
-这是一个通过 [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app) 引导创建的 [Next.js](https://nextjs.org) 项目。
+# 西科牛用户端
 
-## 快速开始
+韩萱宁负责的校园跑腿平台用户前端,使用仓库既有的 Next.js App Router、React、TypeScript 与 Tailwind CSS
 
-首先,启动开发服务器:
+## 本地运行
 
-```bash
-npm run dev
-# 或
-yarn dev
-# 或
-pnpm dev
-# 或
-bun dev
+在本目录执行:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm dev --port 25011
 ```
 
-在浏览器中打开 [http://localhost:3000](http://localhost:3000) 即可查看结果。
+浏览器打开 [http://localhost:25011](http://localhost:25011),首页进入任务大厅
 
-修改 `app/page.tsx` 就能开始编辑页面。文件一经保存,页面会自动更新。
+若 Windows 环境未能安装 Next.js 原生 SWC 组件,可使用框架提供的 Webpack 回退:
 
-本项目使用 [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) 自动优化并加载 [Geist](https://vercel.com/font),这是 Vercel 推出的新字体家族。
+```powershell
+pnpm dev --webpack --port 25011
+pnpm build --webpack
+pnpm start --port 25011
+```
 
-## 了解更多
+## 页面与操作
 
-如需深入了解 Next.js,请查阅以下资源:
+| 页面 | 路径 | 功能 |
+|:---:|:---:|:---:|
+| 任务大厅 | `/tasks` | 代取、代送、代买筛选,标题/地点/编号搜索,排序,接单 |
+| 发布任务 | `/tasks/new` | 地点、未来送达时间、费用精度及物品说明校验 |
+| 我的任务 | `/my-tasks` | 查看本人发布或接取的任务,状态筛选及统计 |
+| 任务详情 | `/tasks/[id]` | 查看进度,接单、开始配送、提交送达照片、确认完成、按规则取消 |
 
-- [Next.js 文档](https://nextjs.org/docs) - 了解 Next.js 的特性与 API。
-- [学习 Next.js](https://nextjs.org/learn) - 交互式的 Next.js 教程。
+默认演示模式使用虚构任务和浏览器 localStorage,顶部可切换发布者林同学与跑腿员周同学
 
-你也可以访问 [Next.js 的 GitHub 仓库](https://github.com/vercel/next.js),欢迎提出反馈与贡献。
+体验完整流程: 发布者发布任务 → 切换跑腿员并接单 → 详情中确认取件 → 上传送达照片 → 切回发布者确认完成
 
-## 部署到 Vercel
+接单、进度变更、取消和重置使用原按钮两次点击确认,第二次需在3秒内点击
 
-部署 Next.js 应用最简单的方式是使用 [Vercel 平台](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme),它由 Next.js 的创建者出品。
+演示数据仅属于当前浏览器,清除浏览器数据会移除记录,可使用重置演示恢复示例
 
-更多细节请查阅 [Next.js 部署文档](https://nextjs.org/docs/app/building-your-application/deploying)。
+演示身份切换不是真实登录,浏览器存储和前端权限提示不构成服务端安全措施,也不保证多客户端原子接单
+
+## 后端对接
+
+设置公开环境变量后重新启动开发服务,生产构建时也须设置:
+
+```powershell
+$env:NEXT_PUBLIC_API_MODE = 'api'
+pnpm dev --port 25011
+```
+
+恢复演示模式:
+
+```powershell
+Remove-Item Env:NEXT_PUBLIC_API_MODE -ErrorAction SilentlyContinue
+pnpm dev --port 25011
+```
+
+接口模式调用同源 `/api` 并使用会话 Cookie,不会在接口失败时切换到虚构数据
+
+传输与字段适配集中在 `lib/client/tasks-api.ts`,接口提案尚待后端组员确认
+
+后端需完成 `/api/auth/me`、任务列表/创建/详情及 claim、progress、confirm、cancel 接口,返回 `{data: ...}`,错误返回非2xx与 `{message: ...}`
+
+服务端须自行完成身份校验、归属授权、参数校验、原子接单和状态迁移,禁止依赖客户端判断
+
+`lib/tasks.ts` 集中定义任务类型、状态、字段、地点列表与页面作者信息,`lib/client/demo.ts` 仅用于本地演示
+
+演示地点须与组内真实校园白名单统一,`title` 摘要字段、取消接口及凭证存储形式也须确认
+
+当前未实现真实登录认证、管理后台、数据库、在线支付、自动确认、评价和投诉
+
+## 开发检查
+
+```powershell
+pnpm exec tsc --noEmit
+pnpm lint
+pnpm build
+```
+
+页面支持桌面及手机,保留键盘焦点、表单错误关联与减少动态效果设置,按项目规范隐藏滚动条,仍可正常滚动
+
+前端实现: 韩萱宁 / 项目作者: XiKeOx

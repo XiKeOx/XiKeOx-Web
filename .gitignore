@@ -10,4 +10,5 @@ dist/
 temp/
 .agent/
 .agents/
+__pycache__/
 v*-*.md
