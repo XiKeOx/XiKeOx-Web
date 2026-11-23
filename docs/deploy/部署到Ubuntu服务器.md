@@ -9,15 +9,15 @@
 | 操作系统 | Ubuntu 20.04 及以上 | Node.js 与 pnpm 对 glibc 版本的要求 |
 | Node.js | `>= 20.9.0`,建议 24.x LTS | `next` 包 `package.json` 的 `engines` 字段 |
 | 包管理器 | `pnpm 11.22.0` | `src/package.json` 的 `packageManager` 字段 |
-| 数据库 | `MySQL` 服务需预先安装并处于运行状态,监听 `127.0.0.1:25010` | 项目数据层的运行依赖 |
+| 数据库 | 无需预装; 应用内置嵌入式 PostgreSQL,随应用起停,监听 `127.0.0.1:25010` | 项目数据层的运行依赖 |
 | 进程守护 | systemd 或 PM2 | 二选一 |
 | 反向代理 | Nginx | 对外暴露 80/443,应用只监听回环地址 |
 
 技术栈构成: `Next.js 16.3.5` + `React 19.2.8` + `Tailwind CSS 4`(经 `@tailwindcss/postcss` 处理)。
 
-数据库 `MySQL` 是本项目的运行依赖。部署开始之前,它必须已经安装完毕并处于运行状态,且监听设计约定的 `127.0.0.1:25010`。搭建过程见 [MySQL服务搭建-Ubuntu.md](./MySQL服务搭建-Ubuntu.md)。应用侧的连接参数从环境变量读取,配置方式见第九节。
+数据库为嵌入式 PostgreSQL,由应用进程通过 `embedded-postgres` 托管,随应用启动与停止,无需在服务器上安装任何数据库服务,监听设计约定的 `127.0.0.1:25010`。形态与数据目录说明见 [数据库形态-嵌入式PostgreSQL.md](./数据库形态-嵌入式PostgreSQL.md)。
 
-本文件不包含 MySQL 的安装、初始化、端口配置与日常运维内容。表结构的构建与更新通过脚本完成,用法见 [scripts/README.md](../../scripts/README.md#apply_sqlpy)。
+表结构由应用在首次运行时自动初始化并应用 `src/db/schema.sql`,不需要手工建库。数据库数据目录位于 `src/.pgdata/`,承载唯一业务数据,纳入日常备份范围。
 
 ## 二、准备服务器环境
 
@@ -246,7 +246,7 @@ allowBuilds:
 
 ### 9.5 环境变量
 
-`src/.gitignore` 中忽略了 `.env*`,仓库里不含任何环境变量文件。数据库连接参数与其他敏感配置需要在服务器上手动创建 `.env` 或 `.env.production` 存放,并保证守护进程能读到。配置文件不要提交到仓库。
+`src/.gitignore` 中忽略了 `.env*`,仓库里不含任何环境变量文件。应用没有必须配置的环境变量; 若需要自定义数据库端口或数据目录,可设置 `PGPORT` `PGDATA_DIR`。其他敏感配置可在服务器上手动创建 `.env` 或 `.env.production` 存放,并保证守护进程能读到。配置文件不要提交到仓库。
 
 ### 9.6 运行安全
 
@@ -256,7 +256,7 @@ allowBuilds:
 
 ### 9.7 缓存与残留
 
-`src/.next/` 是构建产物兼缓存,可以安全删除后重新构建。构建出现难以解释的异常时,先删掉 `.next` 再跑一次 `pnpm build`。不要删除 `src/node_modules/`,否则需要重新下载全部依赖。
+`src/.next/` 是构建产物兼缓存,可以安全删除后重新构建。构建出现难以解释的异常时,先删掉 `.next` 再跑一次 `pnpm build`。不要删除 `src/node_modules/`,否则需要重新下载全部依赖。不要删除 `src/.pgdata/`,那是唯一业务数据,除非确认不再需要历史数据。
 
 ### 9.8 端口占用
 
@@ -264,4 +264,10 @@ allowBuilds:
 
 ```bash
 ss -lntp | grep 25011
+```
+
+嵌入式数据库监听 25010。若被占用,调整 `src/lib/server/config.ts` 的数据库端口常量,或设置环境变量 `PGPORT`。应用启动时会探测端口并复用仍在监听的既有实例,残留进程可通过该端口排查:
+
+```bash
+ss -lntp | grep 25010
 ```

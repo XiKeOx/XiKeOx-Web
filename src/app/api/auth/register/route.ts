@@ -21,12 +21,12 @@ export async function POST(request: Request) {
     if (body.role !== "publisher" && body.role !== "runner") throw new ApiError(400, "请选择有效的业务身份");
     const passwordHash = await hashPassword(password);
     try {
-      await getPool().execute(
-        "INSERT INTO users (user_id, display_name, password_hash, role) VALUES (?, ?, ?, ?)",
+      await getPool().query(
+        "INSERT INTO users (user_id, display_name, password_hash, role) VALUES ($1, $2, $3, $4)",
         [userId, displayName, passwordHash, body.role],
       );
     } catch (error) {
-      if ((error as { code?: string }).code === "ER_DUP_ENTRY") throw new ApiError(409, "该学号已注册");
+      if ((error as { code?: string }).code === "23505") throw new ApiError(409, "该学号已注册");
       throw error;
     }
     await startSession(userId);

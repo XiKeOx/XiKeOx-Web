@@ -1,6 +1,6 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import type { RowDataPacket } from "mysql2";
+import type { QueryResultRow } from "pg";
 import { cookies } from "next/headers";
 import { getPool } from "./db";
 import { ApiError } from "./api";
@@ -33,8 +33,8 @@ export async function verifyPassword(password: string, stored: string): Promise<
 export async function startSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-  await getPool().execute(
-    "INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)",
+  await getPool().query(
+    "INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)",
     [token, userId, expiresAt],
   );
   const store = await cookies();
@@ -49,15 +49,15 @@ export async function startSession(userId: string): Promise<void> {
 export async function endSession(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE_NAME)?.value;
-  if (token) await getPool().execute("DELETE FROM sessions WHERE token = ?", [token]);
+  if (token) await getPool().query("DELETE FROM sessions WHERE token = $1", [token]);
   store.delete(SESSION_COOKIE_NAME);
 }
 
-type SessionRow = RowDataPacket & {
+type SessionRow = QueryResultRow & {
   user_id: string;
   display_name: string;
   role: "publisher" | "runner";
-  verified: number;
+  verified: boolean;
   expires_at: Date;
 };
 
@@ -67,16 +67,16 @@ export async function currentUser(): Promise<User | null> {
   const token = store.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
   const result = await getPool().query(
-    "SELECT u.user_id, u.display_name, u.role, u.verified, s.expires_at FROM sessions s JOIN users u ON u.user_id = s.user_id WHERE s.token = ?",
+    "SELECT u.user_id, u.display_name, u.role, u.verified, s.expires_at FROM sessions s JOIN users u ON u.user_id = s.user_id WHERE s.token = $1",
     [token],
   );
-  const row = (result[0] as SessionRow[])[0];
+  const row = result.rows[0] as SessionRow | undefined;
   if (!row) return null;
   if (row.expires_at.getTime() <= Date.now()) {
-    await getPool().execute("DELETE FROM sessions WHERE token = ?", [token]);
+    await getPool().query("DELETE FROM sessions WHERE token = $1", [token]);
     return null;
   }
-  return { user_id: row.user_id, display_name: row.display_name, role: row.role, verified: row.verified === 1 };
+  return { user_id: row.user_id, display_name: row.display_name, role: row.role, verified: row.verified === true };
 }
 
 export async function requireUser(): Promise<User> {

@@ -15,11 +15,11 @@ export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 64;
 
-/* 数据库连接默认值,均可被环境变量覆盖: MYSQL_HOST MYSQL_PORT MYSQL_USER MYSQL_PASSWORD MYSQL_DATABASE */
+/* 嵌入式 PostgreSQL 默认值: 端口可用环境变量 PGPORT 覆盖,数据目录可用 PGDATA_DIR 覆盖(相对 src/ 运行目录) */
 export const DB_DEFAULTS = {
-  host: "127.0.0.1",
-  port: 25010,
-  user: "root",
-  password: "",
+  port: Number(process.env.PGPORT) || 25010,
+  user: "xikeox",
+  password: "xikeox-local",
   database: "xikeox_web",
+  dataDir: process.env.PGDATA_DIR || ".pgdata",
 } as const;

@@ -1,4 +1,4 @@
-import type { RowDataPacket } from "mysql2";
+import type { QueryResultRow } from "pg";
 import { ApiError, ok, readJson, serve } from "@/lib/server/api";
 import { getPool } from "@/lib/server/db";
 import { startSession, verifyPassword } from "@/lib/server/auth";
@@ -7,11 +7,11 @@ import { startSession, verifyPassword } from "@/lib/server/auth";
 
 type LoginBody = { user_id?: string; password?: string };
 
-type AccountRow = RowDataPacket & {
+type AccountRow = QueryResultRow & {
   user_id: string;
   display_name: string;
   role: "publisher" | "runner";
-  verified: number;
+  verified: boolean;
   password_hash: string;
 };
 
@@ -22,14 +22,14 @@ export async function POST(request: Request) {
     const password = body.password || "";
     if (!userId || !password) throw new ApiError(400, "请填写学号与口令");
     const result = await getPool().query(
-      "SELECT user_id, display_name, role, verified, password_hash FROM users WHERE user_id = ?",
+      "SELECT user_id, display_name, role, verified, password_hash FROM users WHERE user_id = $1",
       [userId],
     );
-    const account = (result[0] as AccountRow[])[0];
+    const account = result.rows[0] as AccountRow | undefined;
     if (!account || !(await verifyPassword(password, account.password_hash))) {
       throw new ApiError(401, "学号或口令不正确");
     }
     await startSession(account.user_id);
-    return ok({ user_id: account.user_id, display_name: account.display_name, role: account.role, verified: account.verified === 1 });
+    return ok({ user_id: account.user_id, display_name: account.display_name, role: account.role, verified: account.verified === true });
   });
 }
