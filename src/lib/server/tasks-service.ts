@@ -124,10 +124,12 @@ export async function createTask(draft: TaskDraft, user: User): Promise<Task> {
 export async function claimTask(id: string, user: User): Promise<Task> {
   requireVerified(user);
   if (user.role !== "runner") throw new ApiError(403, "仅跑腿员可以接单");
-  /* 原子接单: 单条 UPDATE 的 WHERE 条件保证同一任务不会被重复接取 */
+  /* 原子接单: 单条 UPDATE 的 WHERE 条件保证同一任务不会被重复接取,
+     同时把状态从「待接单」迁移到「已接单」,否则后续开始配送会因状态不符被拒绝,
+     任务也会继续留在市场列表中。修复人: 蒋云龙(jyl),缺陷编号见实验四缺陷日志增量。 */
   const result = await getPool().query(
-    "UPDATE tasks SET taker_id = $1 WHERE order_id = $2 AND status = $3 AND taker_id IS NULL AND publisher_id <> $4",
-    [user.user_id, id, STATUS.pending, user.user_id],
+    "UPDATE tasks SET taker_id = $1, status = $2, updated_at = now() WHERE order_id = $3 AND status = $4 AND taker_id IS NULL AND publisher_id <> $5",
+    [user.user_id, STATUS.claimed, id, STATUS.pending, user.user_id],
   );
   if (result.rowCount === 0) {
     const detail = await getPool().query(SELECT_TASK + " WHERE t.order_id = $1", [id]);
@@ -151,7 +153,9 @@ async function transitionTask(
   await withClient(async client => {
     await client.query("BEGIN");
     try {
-      const locked = await client.query(SELECT_TASK + " WHERE t.order_id = $1 FOR UPDATE", [id]);
+      /* SELECT_TASK 含 LEFT JOIN users k,直接 FOR UPDATE 会锁到可空侧而被 PostgreSQL 拒绝(0A000)。
+         这里只锁 tasks 表自身,已接单任务 k 有值也仍只锁主表。发现人: 蒋云龙(jyl),交接李慎重。 */
+      const locked = await client.query(SELECT_TASK + " WHERE t.order_id = $1 FOR UPDATE OF t", [id]);
       const row = locked.rows[0] as TaskRow | undefined;
       if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
       guard(row);
