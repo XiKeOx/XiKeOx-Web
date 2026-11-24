@@ -89,9 +89,9 @@ export function getPool(): Pool {
 }
 
 /* 事务出口: 取独立连接执行,结束后归还连接池 */
-export async function withClient(run: (client: PoolClient) => Promise<void>): Promise<void> {
+export async function withClient<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await getPool().connect();
-  try { await run(client); } finally { client.release(); }
+  try { return await run(client); } finally { client.release(); }
 }
 
 /* 停止连接池与嵌入式实例; 复用的外部实例不由本进程停止 */
