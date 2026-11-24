@@ -150,7 +150,7 @@ async function transitionTask(
   params: unknown[],
 ): Promise<Task> {
   requireVerified(user);
-  await withClient(async client => {
+  return withClient(async client => {
     await client.query("BEGIN");
     try {
       /* SELECT_TASK 含 LEFT JOIN users k,直接 FOR UPDATE 会锁到可空侧而被 PostgreSQL 拒绝(0A000)。
@@ -160,13 +160,16 @@ async function transitionTask(
       if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
       guard(row);
       await client.query("UPDATE tasks SET " + setClause + ", updated_at = now() WHERE order_id = $" + (params.length + 1), [...params, id]);
+      /* 在释放行锁前读取本次变更结果,避免把另一请求的新状态作为本次响应返回。 */
+      const updated = await client.query<TaskRow>(SELECT_TASK + " WHERE t.order_id = $1", [id]);
+      const task = viewTask(updated.rows[0], user);
       await client.query("COMMIT");
+      return task;
     } catch (error) {
       try { await client.query("ROLLBACK"); } catch { /* 回滚失败时仅保留原异常 */ }
       throw error;
     }
   });
-  return getTaskView(id, user);
 }
 
 export async function startTask(id: string, user: User): Promise<Task> {
