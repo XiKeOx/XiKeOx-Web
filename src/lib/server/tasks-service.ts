@@ -30,15 +30,25 @@ type TaskRow = QueryResultRow & {
   fee: string;
   item_note: string | null;
   status: TaskStatus;
-  proof_url: string | null;
+  /* 列表查询不选取该列,因此允许为空缺 */
+  proof_url?: string | null;
   cancel_reason: string | null;
   cancel_by: string | null;
   created_at: Date;
   updated_at: Date;
 };
 
-const SELECT_TASK =
-  "SELECT t.order_id, t.title, t.order_type, t.publisher_id, p.display_name AS publisher_name, t.taker_id, k.display_name AS taker_name, t.pickup_location, t.delivery_location, t.expect_time, t.fee, t.item_note, t.status, t.proof_url, t.cancel_reason, t.cancel_by, t.created_at, t.updated_at FROM tasks t JOIN users p ON p.user_id = t.publisher_id LEFT JOIN users k ON k.user_id = t.taker_id";
+const TASK_COLUMNS =
+  "t.order_id, t.title, t.order_type, t.publisher_id, p.display_name AS publisher_name, t.taker_id, k.display_name AS taker_name, t.pickup_location, t.delivery_location, t.expect_time, t.fee, t.item_note, t.status, t.proof_url, t.cancel_reason, t.cancel_by, t.created_at, t.updated_at";
+
+/* 列表按契约不需要送达凭证,且凭证为最大 5MB 的 data URL,选取会让列表响应随凭证数量线性膨胀 */
+const TASK_COLUMNS_LIST = TASK_COLUMNS.replace(", t.proof_url", "");
+
+const TASK_SOURCE = " FROM tasks t JOIN users p ON p.user_id = t.publisher_id LEFT JOIN users k ON k.user_id = t.taker_id";
+
+const SELECT_TASK = "SELECT " + TASK_COLUMNS + TASK_SOURCE;
+
+const SELECT_TASK_LIST = "SELECT " + TASK_COLUMNS_LIST + TASK_SOURCE;
 
 function toTask(row: TaskRow): Task {
   return {
@@ -86,8 +96,8 @@ function requireVerified(user: User): void {
 export async function listTasks(scope: "market" | "mine", user: User): Promise<Task[]> {
   const pool = getPool();
   const result = scope === "market"
-    ? await pool.query(SELECT_TASK + " WHERE t.status = $1 ORDER BY t.created_at DESC LIMIT 200", [STATUS.pending])
-    : await pool.query(SELECT_TASK + " WHERE t.publisher_id = $1 OR t.taker_id = $2 ORDER BY t.updated_at DESC LIMIT 200", [user.user_id, user.user_id]);
+    ? await pool.query(SELECT_TASK_LIST + " WHERE t.status = $1 ORDER BY t.created_at DESC LIMIT 200", [STATUS.pending])
+    : await pool.query(SELECT_TASK_LIST + " WHERE t.publisher_id = $1 OR t.taker_id = $2 ORDER BY t.updated_at DESC LIMIT 200", [user.user_id, user.user_id]);
   return (result.rows as unknown as TaskRow[]).map(row => viewTask(row, user));
 }
 
