@@ -1,9 +1,9 @@
 import { ApiError, ok, readJson, serve } from "@/lib/server/api";
-import { getPool } from "@/lib/server/db";
-import { hashPassword, startSession } from "@/lib/server/auth";
+import { withClient } from "@/lib/server/db";
+import { hashPassword, insertSessionRow, newSessionExpiry, newSessionToken, setSessionCookie } from "@/lib/server/auth";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/server/config";
 
-/* 注册并直接登录。学号即登录账号,业务身份在注册时确定。作者: XiKeOx */
+/* 注册并直接登录。学号即登录账号,业务身份在注册时确定;用户与会话在同一事务内写入。作者: XiKeOx */
 
 type RegisterBody = { user_id?: string; display_name?: string; password?: string; role?: string };
 
@@ -20,16 +20,24 @@ export async function POST(request: Request) {
     }
     if (body.role !== "publisher" && body.role !== "runner") throw new ApiError(400, "请选择有效的业务身份");
     const passwordHash = await hashPassword(password);
-    try {
-      await getPool().query(
-        "INSERT INTO users (user_id, display_name, password_hash, role) VALUES ($1, $2, $3, $4)",
-        [userId, displayName, passwordHash, body.role],
-      );
-    } catch (error) {
-      if ((error as { code?: string }).code === "23505") throw new ApiError(409, "该学号已注册");
-      throw error;
-    }
-    await startSession(userId);
+    const token = newSessionToken();
+    const expiresAt = newSessionExpiry();
+    await withClient(async client => {
+      await client.query("BEGIN");
+      try {
+        await client.query(
+          "INSERT INTO users (user_id, display_name, password_hash, role) VALUES ($1, $2, $3, $4)",
+          [userId, displayName, passwordHash, body.role],
+        );
+        await insertSessionRow(token, userId, expiresAt, client);
+        await client.query("COMMIT");
+      } catch (error) {
+        try { await client.query("ROLLBACK"); } catch { /* 回滚失败时仅保留原异常 */ }
+        if ((error as { code?: string }).code === "23505") throw new ApiError(409, "该学号已注册");
+        throw error;
+      }
+    });
+    await setSessionCookie(token, expiresAt);
     return ok({ user_id: userId, display_name: displayName, role: body.role, verified: true }, 201);
   });
 }

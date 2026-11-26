@@ -30,20 +30,44 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return derived.length === expected.length && timingSafeEqual(derived, expected);
 }
 
-export async function startSession(userId: string): Promise<void> {
-  const token = randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-  await getPool().query(
+/* 会话行写入: 允许传入事务客户端,便于注册等场景把用户与会话放进同一事务 */
+export function newSessionToken(): string {
+  return randomBytes(32).toString("hex");
+}
+
+export function newSessionExpiry(): Date {
+  return new Date(Date.now() + SESSION_TTL_MS);
+}
+
+export async function insertSessionRow(
+  token: string,
+  userId: string,
+  expiresAt: Date,
+  client: { query: (text: string, values: unknown[]) => Promise<unknown> } = getPool(),
+): Promise<void> {
+  await client.query(
     "INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)",
     [token, userId, expiresAt],
   );
+}
+
+/* Cookie 下发: 生产环境强制 https-only,本地 http 调试可用 COOKIE_INSECURE=1 关闭 */
+export async function setSessionCookie(token: string, expiresAt: Date): Promise<void> {
   const store = await cookies();
   store.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
+    secure: process.env.NODE_ENV === "production" && process.env.COOKIE_INSECURE !== "1",
   });
+}
+
+export async function startSession(userId: string): Promise<void> {
+  const token = newSessionToken();
+  const expiresAt = newSessionExpiry();
+  await insertSessionRow(token, userId, expiresAt);
+  await setSessionCookie(token, expiresAt);
 }
 
 export async function endSession(): Promise<void> {

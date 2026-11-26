@@ -28,6 +28,21 @@ function portOpen(port: number, timeoutMs = 1500): Promise<boolean> {
   });
 }
 
+/* 连接失败时把驱动错误翻译成可执行的提示,避免只抛出原始 SQLSTATE */
+function describeConnectError(error: unknown, port: number): Error {
+  const code = (error as { code?: string }).code;
+  if (code === "28P01" || code === "28000") {
+    return new Error("端口 " + port + " 上的 PostgreSQL 不接受本应用账号,可能被其它实例占用;请关闭该实例或设置 PGPORT 换端口后重启");
+  }
+  if (code === "ECONNREFUSED") {
+    return new Error("端口 " + port + " 没有可连接的数据库实例,请确认嵌入式实例已启动或端口未被其它程序占用");
+  }
+  if (code === "EPROTO" || code === "ECONNRESET") {
+    return new Error("端口 " + port + " 的监听者不是可用的 PostgreSQL 实例,请释放该端口后重启应用");
+  }
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 async function boot(): Promise<void> {
   const port = DB_DEFAULTS.port;
   if (!(await portOpen(port))) {
@@ -55,7 +70,7 @@ async function boot(): Promise<void> {
   try {
     await pool.query("SELECT 1");
   } catch (error) {
-    if ((error as { code?: string }).code !== "3D000") throw error;
+    if ((error as { code?: string }).code !== "3D000") throw describeConnectError(error, port);
     /* 库不存在: 连接默认库创建后重试 */
     const admin = new Pool({
       host: "127.0.0.1",
@@ -76,9 +91,15 @@ async function boot(): Promise<void> {
   await pool.query(schema);
 }
 
-/* 启动并初始化数据库; 结果全局缓存,幂等,可在应用启动钩子中多次调用 */
+/* 启动并初始化数据库; 成功结果全局缓存,幂等,可在应用启动钩子中多次调用;
+   失败时不缓存,外部条件恢复后下一次调用会重新尝试,避免一次故障导致进程内永久失败 */
 export function startDatabase(): Promise<void> {
-  if (!holder.__xikeoxBoot) holder.__xikeoxBoot = boot();
+  if (!holder.__xikeoxBoot) {
+    holder.__xikeoxBoot = boot().catch(error => {
+      holder.__xikeoxBoot = undefined;
+      throw error;
+    });
+  }
   return holder.__xikeoxBoot;
 }
 
