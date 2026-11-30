@@ -2,10 +2,11 @@ import { ApiError, ok, readJson, serve } from "@/lib/server/api";
 import { withClient } from "@/lib/server/db";
 import { hashPassword, insertSessionRow, newSessionExpiry, newSessionToken, setSessionCookie } from "@/lib/server/auth";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/server/config";
+import { isSettingEnabled } from "@/lib/server/settings";
 
-/* 注册并直接登录。学号即登录账号,业务身份在注册时确定;用户与会话在同一事务内写入。作者: XiKeOx */
+/* 注册并直接登录。注册只能生成普通用户, 客户端传入的角色一律忽略; 用户与会话在同一事务内写入。作者: XiKeOx */
 
-type RegisterBody = { user_id?: string; display_name?: string; password?: string; role?: string };
+type RegisterBody = { user_id?: string; display_name?: string; password?: string };
 
 export async function POST(request: Request) {
   return serve(async () => {
@@ -15,10 +16,10 @@ export async function POST(request: Request) {
     const password = body.password || "";
     if (!/^[A-Za-z0-9_-]{4,32}$/.test(userId)) throw new ApiError(400, "学号须为4到32位字母、数字、下划线或连字符");
     if (!displayName || displayName.length > 20) throw new ApiError(400, "昵称须为1到20字");
+    if (!(await isSettingEnabled("feature.registration"))) throw new ApiError(403, "系统当前未开放自助注册, 请联系管理员或开发者开通账号");
     if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
       throw new ApiError(400, "口令长度须在" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位之间");
     }
-    if (body.role !== "publisher" && body.role !== "runner") throw new ApiError(400, "请选择有效的业务身份");
     const passwordHash = await hashPassword(password);
     const token = newSessionToken();
     const expiresAt = newSessionExpiry();
@@ -26,8 +27,8 @@ export async function POST(request: Request) {
       await client.query("BEGIN");
       try {
         await client.query(
-          "INSERT INTO users (user_id, display_name, password_hash, role) VALUES ($1, $2, $3, $4)",
-          [userId, displayName, passwordHash, body.role],
+          "INSERT INTO users (user_id, display_name, password_hash, role) VALUES ($1, $2, $3, 'user')",
+          [userId, displayName, passwordHash],
         );
         await insertSessionRow(token, userId, expiresAt, client);
         await client.query("COMMIT");
@@ -38,6 +39,6 @@ export async function POST(request: Request) {
       }
     });
     await setSessionCookie(token, expiresAt);
-    return ok({ user_id: userId, display_name: displayName, role: body.role, verified: true }, 201);
+    return ok({ user_id: userId, display_name: displayName, role: "user", status: "active", verified: true, must_change_password: false }, 201);
   });
 }

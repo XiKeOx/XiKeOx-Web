@@ -1,8 +1,21 @@
+import { type AccountStatus, type Role, canUseBusiness } from "./roles";
+
 export const TASK_TYPES = ["代取", "代送", "代买"] as const;
-export const TASK_STATUSES = ["待接单", "已接单", "进行中", "待确认", "已完成", "已取消"] as const;
+export const TASK_STATUSES = ["待审核", "待接单", "已接单", "进行中", "待确认", "已完成", "已取消", "已驳回"] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
+/* 任务状态常量: 服务端状态机与页面判定共用同一份取值 */
+export const TASK_STATUS = {
+  pendingReview: "待审核",
+  open: "待接单",
+  claimed: "已接单",
+  running: "进行中",
+  awaitingConfirm: "待确认",
+  done: "已完成",
+  cancelled: "已取消",
+  rejected: "已驳回",
+} as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
-export type User = { user_id: string; display_name: string; role: "publisher" | "runner"; verified: boolean };
+export type User = { user_id: string; display_name: string; role: Role; status: AccountStatus; verified: boolean; must_change_password: boolean };
 export type Task = {
   order_id: string;
   title: string;
@@ -22,6 +35,10 @@ export type Task = {
   proof_url?: string;
   cancel_reason?: string;
   cancel_by?: string;
+  /* 审核结论: 仅参与者, 管理员, 开发者, 以及待审核任务的审核员可见 */
+  review_note?: string;
+  reviewed_by?: string;
+  reviewed_at?: string;
 };
 export type TaskDraft = Pick<Task, "title" | "order_type" | "pickup_location" | "delivery_location" | "expect_time" | "fee" | "item_note">;
 export type TaskAction = "claim" | "start" | "deliver" | "confirm" | "cancel";
@@ -37,16 +54,22 @@ export function isParticipant(task: Task, user: User | null) {
   return !!user && (task.publisher_id === user.user_id || task.taker_id === user.user_id);
 }
 
+/* 页面按钮判定只负责体验, 服务端会按同一规则再次校验 */
+export function canPublishTask(user: User | null) {
+  return !!user && user.status === "active" && user.verified && canUseBusiness(user.role);
+}
+
 export function canAct(task: Task, user: User | null, action: TaskAction) {
-  if (!user?.verified) return false;
+  if (!user || user.status !== "active" || !user.verified) return false;
   const owner = user.user_id === task.publisher_id;
   const taker = user.user_id === task.taker_id;
+  const business = canUseBusiness(user.role);
   switch (action) {
-    case "claim": return user.role === "runner" && !owner && task.status === "待接单" && !task.taker_id;
-    case "start": return user.role === "runner" && taker && task.status === "已接单";
-    case "deliver": return user.role === "runner" && taker && task.status === "进行中";
-    case "confirm": return user.role === "publisher" && owner && task.status === "待确认";
-    case "cancel": return (owner && task.status === "待接单") || ((owner || taker) && task.status === "已接单");
+    case "claim": return business && !owner && task.status === "待接单" && !task.taker_id;
+    case "start": return business && taker && task.status === "已接单";
+    case "deliver": return business && taker && task.status === "进行中";
+    case "confirm": return business && owner && task.status === "待确认";
+    case "cancel": return business && ((owner && (task.status === "待审核" || task.status === "待接单")) || ((owner || taker) && task.status === "已接单"));
   }
 }
 
@@ -94,11 +117,12 @@ export function isTask(value: unknown): value is Task {
     && typeof task.fee === "number" && Number.isFinite(task.fee) && task.fee > 0
     && ["expect_time", "created_at", "updated_at"].every(key => Number.isFinite(Date.parse(task[key] as string)))
     && (task.taker_id === null || typeof task.taker_id === "string") && (task.taker_name === null || typeof task.taker_name === "string")
-    && ["item_note", "proof_url", "cancel_reason", "cancel_by"].every(key => task[key] === undefined || typeof task[key] === "string");
+    && ["item_note", "proof_url", "cancel_reason", "cancel_by", "review_note", "reviewed_by", "reviewed_at"].every(key => task[key] === undefined || typeof task[key] === "string")
+    && (task.reviewed_at === undefined || Number.isFinite(Date.parse(task.reviewed_at as string)));
 }
 
 export function isUser(value: unknown): value is User {
   if (!value || typeof value !== "object") return false;
   const user = value as Record<string, unknown>;
-  return typeof user.user_id === "string" && typeof user.display_name === "string" && ["publisher", "runner"].includes(user.role as string) && typeof user.verified === "boolean";
+  return typeof user.user_id === "string" && typeof user.display_name === "string" && (["user", "reviewer", "admin", "developer"] as string[]).includes(user.role as string) && ["active", "disabled"].includes(user.status as string) && typeof user.verified === "boolean" && typeof user.must_change_password === "boolean";
 }

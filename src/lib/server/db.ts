@@ -1,6 +1,6 @@
 import net from "node:net";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { Pool, type PoolClient } from "pg";
 import EmbeddedPostgres from "embedded-postgres";
@@ -41,6 +41,49 @@ function describeConnectError(error: unknown, port: number): Error {
     return new Error("端口 " + port + " 的监听者不是可用的 PostgreSQL 实例,请释放该端口后重启应用");
   }
   return error instanceof Error ? error : new Error(String(error));
+}
+
+/* 迁移目录与版本表: 新库直接应用 schema.sql 并标记全部迁移已应用, 旧库按版本号补齐 */
+const MIGRATIONS_DIR = path.join(process.cwd(), "db", "migrations");
+
+async function listMigrations(): Promise<string[]> {
+  try {
+    const names = await readdir(MIGRATIONS_DIR);
+    return names.filter(name => name.endsWith(".sql")).sort();
+  } catch {
+    return [];
+  }
+}
+
+async function ensureSchema(pool: Pool): Promise<void> {
+  await pool.query("CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())");
+  const check = await pool.query("SELECT to_regclass('public.users') AS present");
+  if (!check.rows[0].present) {
+    const schema = await readFile(path.join(process.cwd(), "db", "schema.sql"), "utf8");
+    await pool.query(schema);
+    /* 新库已是最新结构, 把现有迁移版本登记为已应用, 避免重复 ALTER */
+    for (const version of await listMigrations()) {
+      await pool.query("INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING", [version]);
+    }
+    return;
+  }
+  const applied = new Set((await pool.query("SELECT version FROM schema_migrations")).rows.map(row => row.version as string));
+  for (const version of await listMigrations()) {
+    if (applied.has(version)) continue;
+    const sql = await readFile(path.join(MIGRATIONS_DIR, version), "utf8");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(sql);
+      await client.query("INSERT INTO schema_migrations (version) VALUES ($1)", [version]);
+      await client.query("COMMIT");
+    } catch (error) {
+      try { await client.query("ROLLBACK"); } catch { /* 回滚失败时仅保留原异常 */ }
+      throw new Error("数据库迁移 " + version + " 执行失败: " + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      client.release();
+    }
+  }
 }
 
 async function boot(): Promise<void> {
@@ -84,11 +127,7 @@ async function boot(): Promise<void> {
     } finally { await admin.end(); }
     await pool.query("SELECT 1");
   }
-  /* 首次运行时应用表结构,users 表不存在视为尚未初始化 */
-  const check = await pool.query("SELECT to_regclass('public.users') AS present");
-  if (check.rows[0].present) return;
-  const schema = await readFile(path.join(process.cwd(), "db", "schema.sql"), "utf8");
-  await pool.query(schema);
+  await ensureSchema(pool);
 }
 
 /* 启动并初始化数据库; 成功结果全局缓存,幂等,可在应用启动钩子中多次调用;
