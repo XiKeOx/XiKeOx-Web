@@ -1,5 +1,5 @@
 import { ApiError, ok, readJson, serve } from "@/lib/server/api";
-import { requireUser } from "@/lib/server/auth";
+import { requireActiveUser } from "@/lib/server/authz";
 import { deliverTask, startTask } from "@/lib/server/tasks-service";
 import { PROOF_MAX_BYTES } from "@/lib/server/config";
 import { validateTaskId } from "@/lib/server/tasks/validation";
@@ -36,7 +36,7 @@ async function readProgressForm(request: Request): Promise<FormData> {
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return serve(async () => {
     const { id } = await params;
-    const user = await requireUser();
+    const user = await requireActiveUser();
     const taskId = validateTaskId(id);
     const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
     if (contentType === "multipart/form-data") {
