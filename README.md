@@ -2,13 +2,23 @@
 
 # XiKeOx-Web
 
-[![Version](https://img.shields.io/badge/Version-0.1.0-yellow)](https://github.com/XiKeOx/XiKeOx-Web/tree/v0.1.0)
+[![Version](https://img.shields.io/badge/Version-0.2.0-yellow)](https://github.com/XiKeOx/XiKeOx-Web/tree/v0.2.0)
 [![Copyright](https://img.shields.io/badge/Copyright-XiKeOx-0066AA)](./COPYRIGHT)
 [![License](https://img.shields.io/badge/License-Apache--2.0-green)](./LICENSE)
 
 </div>
 
 西科牛 · 校内学生跑腿互助平台。
+
+---
+
+## 功能
+
+- 普通用户发布求助与接单, 任务经审核后进入任务大厅, 鉴权与状态迁移全部在服务端完成
+- 四类角色: 普通用户, 审核员, 管理员, 开发者; 审核员负责内容审核与违规处置, 管理员负责账号与任务治理, 开发者拥有全部权限并承担系统运维
+- 举报, 账号申诉, 任务争议, 认证申请与系统反馈统一为工单, 支持认领, 转派, 补充材料与复制
+- 站内信与按职责分层的系统通知, 导航红点由服务端聚合
+- 分级系统日志落盘与日志面板, 按身份层级裁剪可见范围
 
 ---
 
@@ -42,7 +52,8 @@ XiKeOx-Web/
 │   ├── deploy/         # 部署流程说明
 │   ├── developer/      # 小组协作与角色分工
 │   ├── spec/           # 设计规范
-│   └── v0.1.0-客户端与管理端设计规范.md   # 客户端与管理端设计规范
+│   ├── v0.1.0-客户端与管理端设计规范.md   # v0.1.0 客户端与管理端设计规范
+│   └── v0.2.0-*.md     # v0.2.0 版本文档
 ├── scripts/            # 辅助脚本
 └── src/                # 项目源码,其约束见 src/AGENTS.md
 ```
