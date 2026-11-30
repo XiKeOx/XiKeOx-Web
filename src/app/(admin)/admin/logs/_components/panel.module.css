@@ -1,0 +1,174 @@
+/* 日志与系统页专用样式: 复用管理端通用类, 这里只补充表格内的层级标记与详情块。作者: XiKeOx */
+
+.mono {
+  font-family: "Cascadia Mono","Consolas",monospace;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.wrapText {
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.level {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.levelDebug { color: #5d6f5f; background: #f1f4ef; border-color: #e2e8de; }
+.levelInfo { color: #476b4c; background: #f2f8f0; border-color: #d7e6d2; }
+.levelWarn { color: #8a6322; background: #fdf7e9; border-color: #ecdcb4; }
+.levelError { color: #963e37; background: #fdf1ee; border-color: #e8c8c0; }
+
+.scopeTag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 20px;
+  border: 1px solid #dfe7da;
+  background: #f8fbf6;
+  color: #4d6552;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.detailCell {
+  padding: 0 !important;
+  background: #fbfdfa;
+}
+
+.detail {
+  padding: 14px 16px;
+  border-top: 1px dashed #dfe7da;
+  text-align: left;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  gap: 8px 22px;
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+
+.detailGrid div {
+  overflow-wrap: anywhere;
+}
+
+.detailGrid b {
+  color: #5d6f5f;
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.stack {
+  margin: 8px 0 0;
+  padding: 12px;
+  background: #2c3a31;
+  color: #e6efe5;
+  border-radius: 7px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fileList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid #eef2ec;
+  border-radius: 8px;
+  font-size: 11px;
+  text-align: left;
+  flex-wrap: wrap;
+}
+
+.fileMeta {
+  display: flex;
+  gap: 14px;
+  color: #6d7b65;
+  flex-wrap: wrap;
+}
+
+.fileName {
+  font-family: "Cascadia Mono","Consolas",monospace;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.switchList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 15px;
+  border: 1px solid #eef2ec;
+  border-radius: 9px;
+  flex-wrap: wrap;
+}
+
+.switchText {
+  min-width: 220px;
+}
+
+.switchText strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.switchText small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #6d7b65;
+  line-height: 1.55;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 130px minmax(0,1fr);
+  gap: 8px 14px;
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.kv b {
+  color: #5d6f5f;
+  font-weight: 600;
+}
+
+.kv span {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .detailGrid {
+    grid-template-columns: 1fr;
+  }
+  .kv {
+    grid-template-columns: 1fr;
+  }
+}
