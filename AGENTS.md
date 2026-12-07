@@ -333,12 +333,15 @@ XiKeOx-Web/
 # 安装依赖,在 src/ 下执行
 pnpm install
 
-# 开发模式
-pnpm dev -p 25011
+# 首次使用时从示例生成本机配置, .env 不进入版本库
+cp .env.example .env
+
+# 开发模式, 监听地址与端口读取 .env 的 HOST 与 PORT, 默认 127.0.0.1:25011
+pnpm dev
 
 # 生产构建与启动
 pnpm build
-pnpm start --hostname 127.0.0.1 -p 25011
+pnpm start
 
 # 代码检查
 pnpm exec tsc --noEmit

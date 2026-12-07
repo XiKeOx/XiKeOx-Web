@@ -110,10 +110,10 @@ pnpm build
 ### 6.1 前台试跑
 
 ```bash
-pnpm start -H 127.0.0.1 -p 25011
+pnpm start
 ```
 
-确认可访问后再交给守护进程。`-H 127.0.0.1` 让应用只监听回环地址,由 Nginx 承接外部流量,避免应用端口直接暴露。
+确认可访问后再交给守护进程。监听地址与端口取自 `src/.env` 的 `HOST` 与 `PORT`,仓库默认 `127.0.0.1:25011`,只监听回环地址,由 Nginx 承接外部流量,避免应用端口直接暴露。服务器首次部署时从 `src/.env.example` 复制一份 `.env` 并按需修改。
 
 ### 6.2 使用 systemd 守护
 
@@ -128,7 +128,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/srv/XiKeOx-Web/src
-ExecStart=/usr/bin/env pnpm start -H 127.0.0.1 -p 25011
+ExecStart=/usr/bin/env pnpm start
 Restart=on-failure
 Environment=NODE_ENV=production
 
@@ -153,7 +153,7 @@ sudo systemctl status xikeox-web
 ```bash
 npm install -g pm2
 cd /srv/XiKeOx-Web/src
-pm2 start pnpm --name xikeox-web -- start -H 127.0.0.1 -p 25011
+pm2 start pnpm --name xikeox-web -- start
 pm2 save
 pm2 startup
 ```

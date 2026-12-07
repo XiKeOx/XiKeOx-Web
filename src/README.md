@@ -10,19 +10,35 @@
 pnpm install --frozen-lockfile
 ```
 
+准备本机配置, 首次使用时从示例复制:
+
+```bash
+cp .env.example .env
+```
+
+`.env` 指定监听地址与端口, 其余可选变量见下文环境变量一节。`.env` 不进入版本库, `.env.example` 需要提交。
+
 开发模式:
 
 ```bash
-pnpm dev -p 25011
+pnpm dev
 ```
 
-浏览器打开 [http://localhost:25011](http://localhost:25011), 首页进入任务大厅或登录页。
+`pnpm dev` 与 `pnpm start` 都经由 `scripts/serve.mjs` 读取 `.env` 中的 `HOST` 与 `PORT`, 默认 `127.0.0.1:25011`。
+
+浏览器打开 [http://127.0.0.1:25011](http://127.0.0.1:25011), 首页进入任务大厅或登录页。
 
 生产模式:
 
 ```bash
 pnpm build
-pnpm start --hostname 127.0.0.1 -p 25011
+pnpm start
+```
+
+临时覆盖监听参数时直接透传命令行参数, 此时以命令行取值为准:
+
+```bash
+pnpm dev -- -H 0.0.0.0 -p 3000
 ```
 
 类型检查:
@@ -157,8 +173,11 @@ pnpm exec tsc --noEmit
 
 ## 环境变量
 
+配置来源依次为外部环境变量, `src/.env`, 内置默认值, 前者优先。
+
 |:---:|:---:|
 | 变量 | 说明 |
+| `HOST` `PORT` | 应用监听地址与端口, 由 `scripts/serve.mjs` 读取, dev 与 start 共用; 默认 `127.0.0.1:25011` |
 | `NEXT_PUBLIC_API_MODE` | `api` 调用同源接口; 缺省或 `demo` 使用本地演示数据 |
 | `PGPORT` `PGDATA_DIR` | 数据库端口与数据目录 |
 | `XIKEOX_DEVELOPER_BOOTSTRAP` | 首位开发者引导, 格式 `学号:口令[:昵称]`, 仅在账号不存在时创建 |
@@ -177,7 +196,10 @@ src/
 ├── components/         用户端与管理端交互组件
 ├── lib/                角色, 任务模型, 客户端适配与服务层
 ├── db/                 数据库基线与迁移
-├── logs/               运行期日志目录(不提交)
+├── scripts/            启动器, 读取 .env 后拉起 next dev 或 next start
+├── .logs/              运行期日志目录(不提交)
+├── .env                本机运行配置(不提交)
+├── .env.example        运行配置示例(需要提交)
 ├── public/             静态资源
 ├── proxy.ts            页面级乐观登录校验
 └── 配置文件
