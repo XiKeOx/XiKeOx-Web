@@ -1,26 +1,30 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { canUseBusiness } from "@/lib/roles";
 import { API_MODE, isParticipant, validateProof, type Task, type TaskAction, type TaskDraft, type User } from "@/lib/tasks";
-import { ApiError, createApiTask, loadApiSnapshot, updateApiTask } from "@/lib/client/tasks-api";
-import { createDemoTask, currentDemoUser, DEMO_ACTOR_KEY, DEMO_STORAGE_KEY, DEMO_USERS, demoSnapshot, proofToDataUrl, resetDemo, updateDemoTask } from "@/lib/client/demo";
+import { ApiError, createApiTask, getCurrentUser, loadTaskLists, resubmitApiTask, updateApiTask } from "@/lib/client/tasks-api";
+import { createDemoTask, currentDemoUser, DEMO_ACTOR_KEY, DEMO_STORAGE_KEY, DEMO_USERS, demoSnapshot, proofToDataUrl, resetDemo, resubmitDemoTask, updateDemoTask } from "@/lib/client/demo";
 
 type Toast = { message: string; kind: "success" | "error" };
 type ContextValue = {
-  user: User | null; tasks: Task[]; loading: boolean; refreshing: boolean; error: string; pending: string;
+  user: User | null; tasks: Task[]; loading: boolean; refreshing: boolean; error: string; authRequired: boolean; pending: string;
   toast: Toast | null; dismissToast: () => void; notify: (message: string, kind?: Toast["kind"]) => void;
   refresh: () => Promise<void>; switchUser: (id: string) => void; reset: () => void;
   create: (draft: TaskDraft) => Promise<Task | null>;
+  resubmit: (id: string, draft: TaskDraft) => Promise<Task | null>;
   act: (id: string, action: TaskAction, payload?: string | File) => Promise<boolean>;
 };
 const TaskContext = createContext<ContextValue | null>(null);
 
+/* 任务数据上下文: api 模式以 /api/auth/me 为唯一身份来源, 401 时清空本地数据并引导登录; demo 模式保留身份切换 */
 export function TaskProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [authRequired, setAuthRequired] = useState(false);
   const [pending, setPending] = useState("");
   const [toast, setToast] = useState<Toast | null>(null);
   const sequence = useRef(0);
@@ -28,19 +32,36 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   const invalidate = useCallback(() => { ++sequence.current; }, []);
   const notify = useCallback((message: string, kind: Toast["kind"] = "success") => setToast({ message, kind }), []);
 
+  /* 登录态失效: 清空账号与任务, 由 AppShell 渲染登录引导 */
+  function expired(failure: unknown) {
+    if (!(failure instanceof ApiError) || failure.status !== 401) return false;
+    setUser(null); setTasks([]); setError(""); setAuthRequired(true);
+    return true;
+  }
+
   const refresh = useCallback(async () => {
     const version = ++sequence.current;
     setRefreshing(true);
     try {
-      const snapshot = await Promise.resolve().then(() => {
-        if (API_MODE === "api") return loadApiSnapshot();
-        const actor = currentDemoUser(); return { user: actor, tasks: demoSnapshot(actor) };
-      });
-      if (version !== sequence.current) return;
-      setUser(snapshot.user); setTasks(snapshot.tasks); setError("");
+      if (API_MODE === "api") {
+        const current = await getCurrentUser();
+        if (version !== sequence.current) return;
+        setUser(current);
+        /* 员工角色与停用账号不加载业务列表, 页面只展示账号状态说明 */
+        const allowed = canUseBusiness(current.role) && current.status === "active";
+        const list = allowed ? await loadTaskLists() : [];
+        if (version !== sequence.current) return;
+        setTasks(list);
+      } else {
+        const actor = currentDemoUser();
+        const list = demoSnapshot(actor);
+        if (version !== sequence.current) return;
+        setUser(actor); setTasks(list);
+      }
+      setError(""); setAuthRequired(false);
     } catch (failure) {
       if (version !== sequence.current) return;
-      setTasks([]); setUser(null); setError(failure instanceof Error ? failure.message : "无法载入任务，请重试");
+      if (!expired(failure)) { setTasks([]); setError(failure instanceof Error ? failure.message : "无法载入任务，请重试"); }
     } finally {
       if (version === sequence.current) { setLoading(false); setRefreshing(false); }
     }
@@ -78,10 +99,26 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     try {
       const task = await Promise.resolve().then(() => API_MODE === "demo" ? createDemoTask(draft, user) : createApiTask(draft));
       setTasks(previous => [task, ...previous.filter(item => item.order_id !== task.order_id)]);
-      notify(API_MODE === "demo" ? "演示任务已发布，数据仅保存在此浏览器" : "任务已发布"); return task;
+      notify(API_MODE === "demo" ? "演示任务已提交，等待审核" : "任务已提交，等待审核通过后进入任务大厅");
+      return task;
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "发布未完成，请重试", "error");
-      if (failure instanceof ApiError && failure.status === 401) { setUser(null); setTasks([]); setError(failure.message); }
+      expired(failure);
+      return null;
+    } finally { mutation.current = false; setPending(""); }
+  }
+
+  async function resubmit(id: string, draft: TaskDraft) {
+    if (mutation.current || !user) return null;
+    mutation.current = true; setPending(id);
+    try {
+      const task = await Promise.resolve().then(() => API_MODE === "demo" ? resubmitDemoTask(id, draft, user) : resubmitApiTask(id, draft));
+      setTasks(previous => [task, ...previous.filter(item => item.order_id !== id)]);
+      notify(API_MODE === "demo" ? "演示任务已重新提交，等待审核" : "任务已重新提交，等待审核");
+      return task;
+    } catch (failure) {
+      notify(failure instanceof Error ? failure.message : "重新提交未完成，请重试", "error");
+      if (!expired(failure) && failure instanceof ApiError && failure.status === 409) void refresh();
       return null;
     } finally { mutation.current = false; setPending(""); }
   }
@@ -98,13 +135,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       notify(`${API_MODE === "demo" ? "演示：" : ""}${messages[action]}`); return true;
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "操作未完成，请重试", "error");
-      if (failure instanceof ApiError && failure.status === 401) { setUser(null); setTasks([]); setError(failure.message); }
-      else if (failure instanceof ApiError && failure.status === 409) void refresh();
+      if (!expired(failure) && failure instanceof ApiError && failure.status === 409) void refresh();
       return false;
     } finally { mutation.current = false; setPending(""); }
   }
 
-  return <TaskContext.Provider value={{ user, tasks, loading, refreshing, error, pending, toast, dismissToast: () => setToast(null), notify, refresh, switchUser, reset, create, act }}>{children}</TaskContext.Provider>;
+  return <TaskContext.Provider value={{ user, tasks, loading, refreshing, error, authRequired, pending, toast, dismissToast: () => setToast(null), notify, refresh, switchUser, reset, create, resubmit, act }}>{children}</TaskContext.Provider>;
 }
 
 export function useTasks() {

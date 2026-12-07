@@ -2,16 +2,19 @@ import type { QueryResultRow } from "pg";
 import { ApiError, ok, readJson, serve } from "@/lib/server/api";
 import { getPool } from "@/lib/server/db";
 import { startSession, verifyPassword } from "@/lib/server/auth";
+import type { AccountStatus, Role } from "@/lib/roles";
 
-/* 学号与口令登录,签发会话 Cookie。作者: XiKeOx */
+/* 学号与口令登录。停用账号仍可登录, 但只获得受限会话, 仅能申诉与查看本人信息。作者: XiKeOx */
 
 type LoginBody = { user_id?: string; password?: string };
 
 type AccountRow = QueryResultRow & {
   user_id: string;
   display_name: string;
-  role: "publisher" | "runner";
+  role: Role;
+  status: AccountStatus;
   verified: boolean;
+  must_change_password: boolean;
   password_hash: string;
 };
 
@@ -22,7 +25,7 @@ export async function POST(request: Request) {
     const password = body.password || "";
     if (!userId || !password) throw new ApiError(400, "请填写学号与口令");
     const result = await getPool().query(
-      "SELECT user_id, display_name, role, verified, password_hash FROM users WHERE user_id = $1",
+      "SELECT user_id, display_name, role, status, verified, must_change_password, password_hash FROM users WHERE user_id = $1",
       [userId],
     );
     const account = result.rows[0] as AccountRow | undefined;
@@ -30,6 +33,14 @@ export async function POST(request: Request) {
       throw new ApiError(401, "学号或口令不正确");
     }
     await startSession(account.user_id);
-    return ok({ user_id: account.user_id, display_name: account.display_name, role: account.role, verified: account.verified === true });
+    return ok({
+      user_id: account.user_id,
+      display_name: account.display_name,
+      role: account.role,
+      status: account.status,
+      verified: account.verified === true,
+      must_change_password: account.must_change_password === true,
+      restricted: account.status !== "active",
+    });
   });
 }

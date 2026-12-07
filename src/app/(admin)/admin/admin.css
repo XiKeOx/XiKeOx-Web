@@ -1,0 +1,430 @@
+/* 管理端样式: 仅管理端布局引入, 复用 globals.css 的骨架与控件样式。
+   表格与 select 文本居中的约定由 globals.css 统一保证, 此处只补充管理端专用块。作者: XiKeOx */
+
+.admin-role-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid #cfdccf;
+  background: #f2f7f2;
+  color: #355f4b;
+  font-size: 11px;
+  letter-spacing: .4px;
+  white-space: nowrap;
+}
+
+.admin-role-badge.role-admin {
+  border-color: #dfd3b9;
+  background: #faf6ec;
+  color: #6f5a2f;
+}
+
+.admin-role-badge.role-developer {
+  border-color: #c7d6e6;
+  background: #f1f6fb;
+  color: #365a7a;
+}
+
+.admin-role-badge.role-reviewer {
+  border-color: #cfdccf;
+  background: #f2f7f2;
+  color: #43604c;
+}
+
+.admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.admin-panel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  padding: 22px;
+}
+
+.admin-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.admin-panel-head h2 {
+  font-size: 16px;
+}
+
+.admin-panel-head p {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.admin-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+  gap: 15px;
+}
+
+.admin-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 21px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.admin-entry:hover {
+  border-color: #b9cdb9;
+  box-shadow: 0 10px 28px #233c3310;
+  transform: translateY(-1px);
+}
+
+.admin-entry-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--sage);
+  color: #4a7358;
+}
+
+.admin-entry h2 {
+  font-size: 15px;
+}
+
+.admin-entry p {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.admin-entry-meta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #6b8a6d;
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 132px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.admin-field.wide {
+  flex: 1 1 220px;
+  min-width: 200px;
+}
+
+.admin-field input,
+.admin-field select {
+  padding: 9px 11px;
+  font-size: 12px;
+}
+
+.admin-toolbar .button {
+  padding: 9px 16px;
+  font-size: 12px;
+}
+
+.admin-table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.admin-table thead th {
+  padding: 11px 12px;
+  background: #f5f8f3;
+  border-bottom: 1px solid var(--border);
+  color: #5d6f61;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #edf1ea;
+  vertical-align: middle;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-table tbody tr:hover {
+  background: #fbfdf9;
+}
+
+.admin-id {
+  font-family: "Consolas","Courier New",monospace;
+  font-size: 11px;
+  color: #41544a;
+}
+
+.admin-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: #87958a;
+}
+
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.admin-badge.ok {
+  border-color: #d2e4d0;
+  background: #eef6ed;
+  color: #4d7150;
+}
+
+.admin-badge.warn {
+  border-color: #f0dccb;
+  background: #fdf4ee;
+  color: #8b5c3a;
+}
+
+.admin-badge.muted {
+  border-color: #e3e7e1;
+  background: #f3f4f2;
+  color: #7a857c;
+}
+
+.admin-table td > select {
+  width: auto;
+  min-width: 104px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.admin-actions .button {
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.admin-actions select {
+  width: auto;
+  min-width: 96px;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+
+.admin-secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px dashed #d9b98a;
+  border-radius: 10px;
+  background: #fffaf0;
+  font-size: 12px;
+  color: #7a5c33;
+}
+
+.admin-secret code {
+  padding: 3px 10px;
+  border: 1px solid #eadfc4;
+  border-radius: 6px;
+  background: #fff;
+  font-family: "Consolas","Courier New",monospace;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #4c3a1d;
+}
+
+.admin-secret p {
+  width: 100%;
+  font-size: 11px;
+  color: #8b6b3d;
+}
+
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.admin-form-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.admin-pagination-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-hint {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.9;
+}
+
+.admin-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid #e2bab1;
+  border-radius: 10px;
+  background: #fff8f5;
+  color: #963e37;
+  font-size: 12px;
+}
+
+.admin-empty {
+  padding: 38px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-detail {
+  display: block;
+  max-width: 330px;
+  margin: 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "Consolas","Courier New",monospace;
+  font-size: 10px;
+  color: #5c6b60;
+}
+
+.admin-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: left;
+  padding: 6px 0;
+}
+
+.admin-reason textarea {
+  min-height: 62px;
+  font-size: 12px;
+}
+
+.admin-reason-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.admin-note h2 {
+  font-size: 15px;
+}
+
+@media(max-width: 760px) {
+  .admin-panel {
+    padding: 17px;
+  }
+
+  .admin-entry-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-toolbar {
+    gap: 8px;
+  }
+
+  .admin-field,
+  .admin-field.wide {
+    flex: 1 1 100%;
+  }
+
+  .admin-secret code {
+    font-size: 13px;
+  }
+}
+
+/* 管理端入口多于用户端, 窄屏时让导航换行并保留退出入口 */
+@media(max-width: 700px) {
+  .admin-frame .sidebar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .admin-frame .sidebar nav {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .admin-frame .sidebar-bottom {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .admin-frame .sidebar-version {
+    display: none;
+  }
+}

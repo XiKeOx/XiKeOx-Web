@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { TASK_TYPES, type TaskType } from "@/lib/tasks";
+import { TASK_TYPES, canPublishTask, type TaskType } from "@/lib/tasks";
 import { Icon } from "./icons";
 import { useTasks } from "./task-provider";
 import { TaskCard } from "./task-card";
@@ -23,8 +23,8 @@ export function MarketView() {
     return tasks.filter(task => task.status === "待接单" && (category === "全部" || task.order_type === category) && [task.title, task.pickup_location, task.delivery_location, task.order_id].some(value => value.toLocaleLowerCase().includes(query))).sort((a, b) => sort === "fee" ? b.fee - a.fee : sort === "deadline" ? Date.parse(a.expect_time) - Date.parse(b.expect_time) : Date.parse(b.created_at) - Date.parse(a.created_at));
   }, [tasks, category, search, sort]);
   return <>
-    <div className="market-heading"><div><p className="eyebrow">CAMPUS · TOGETHER</p><h1>任务大厅<span className="heading-dot">.</span></h1><p className="muted">发现校园里的小需求，让每一趟顺路都有意义。</p></div><Link href="/tasks/new" className="button primary"><Icon name="plus" size={19} />发布一个任务</Link></div>
-    <section className="hero"><div className="hero-copy"><span className="hero-kicker"><span />校园生活，有人搭把手</span><h2>顺路一程，<br />帮个小忙。</h2><p>取个快递，带份晚餐，送一份资料。<br />把忙不过来的小事，交给顺路的同学。</p><Link href={user?.role === "runner" ? "/my-tasks" : "/tasks/new"} className="hero-link">{user?.role === "runner" ? "看看我接下的任务" : "说说你需要什么帮助"}<Icon name="arrow" size={17} /></Link></div><CampusIllustration /><span className="hero-stamp">校内互助<br /><b>JUST A LITTLE HELP</b></span></section>
+    <div className="market-heading"><div><p className="eyebrow">CAMPUS · TOGETHER</p><h1>任务大厅<span className="heading-dot">.</span></h1><p className="muted">发现校园里的小需求，让每一趟顺路都有意义。新发布的任务审核通过后才会出现在这里。</p></div><Link href="/tasks/new" className="button primary"><Icon name="plus" size={19} />发布一个任务</Link></div>
+    <section className="hero"><div className="hero-copy"><span className="hero-kicker"><span />校园生活，有人搭把手</span><h2>顺路一程，<br />帮个小忙。</h2><p>取个快递，带份晚餐，送一份资料。<br />把忙不过来的小事，交给顺路的同学。</p>{canPublishTask(user) && <Link href="/tasks/new" className="hero-link">说说你需要什么帮助<Icon name="arrow" size={17} /></Link>}</div><CampusIllustration /><span className="hero-stamp">校内互助<br /><b>JUST A LITTLE HELP</b></span></section>
     <div className="market-layout"><section className="market-main" aria-label="待接单任务">
       <div className="section-heading"><h2>找一单，顺路帮忙<span>{loading ? "—" : market.length}</span></h2><span className="section-caption">仅展示待接单任务</span></div>
       <div className="filter-row"><div className="category-filters" aria-label="任务类型筛选">{(["全部", ...TASK_TYPES] as const).map(type => <button type="button" key={type} className={`filter-chip ${category === type ? "active" : ""}`} onClick={() => setCategory(type)} aria-pressed={category === type}>{type !== "全部" && <Icon name={typeIcon[type]} size={15} />}{type === "全部" ? "全部任务" : type}</button>)}</div><label className="sort-control"><span className="sr-only">任务排序</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="latest">最新发布</option><option value="deadline">最早送达</option><option value="fee">跑腿费最高</option></select></label></div>

@@ -6,7 +6,7 @@ import { Icon, type IconName } from "./icons";
 import { type TaskStatus, type TaskType } from "@/lib/tasks";
 
 export const typeIcon: Record<TaskType, IconName> = { 代取: "box", 代送: "send", 代买: "coffee" };
-const statusClass: Record<TaskStatus, string> = { 待接单: "waiting", 已接单: "claimed", 进行中: "active", 待确认: "review", 已完成: "done", 已取消: "cancelled" };
+const statusClass: Record<TaskStatus, string> = { 待审核: "review", 待接单: "waiting", 已接单: "claimed", 进行中: "active", 待确认: "review", 已完成: "done", 已取消: "cancelled", 已驳回: "cancelled" };
 export function StatusBadge({ status }: { status: TaskStatus }) { return <span className={`status-badge ${statusClass[status]}`}><i />{status}</span>; }
 export function TypeIcon({ type, size = 23 }: { type: TaskType; size?: number }) { return <span className={`type-icon type-${type}`}><Icon name={typeIcon[type]} size={size} /></span>; }
 
