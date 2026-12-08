@@ -59,10 +59,11 @@ export async function readTaskEvents(executor: Executor, orderId: string, limit 
   const result = await executor.query(
     "SELECT e.event_id, e.action, e.actor_id, u.display_name AS actor_name, u.role AS actor_role, e.from_status, e.to_status, e.detail, e.created_at"
     + " FROM task_events e LEFT JOIN users u ON u.user_id = e.actor_id"
-    + " WHERE e.order_id = $1 ORDER BY e.created_at ASC, e.event_id ASC LIMIT $2",
+    + " WHERE e.order_id = $1 ORDER BY e.created_at DESC, e.event_id DESC LIMIT $2",
     [orderId, limit],
   );
-  return (result.rows as EventRow[]).map(item => ({
+  /* 取最近若干条后恢复为时间升序, 长历史任务不会丢掉最新动作 */
+  return (result.rows as EventRow[]).reverse().map(item => ({
     event_id: String(item.event_id),
     action: item.action,
     actor_id: item.actor_id,

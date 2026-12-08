@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from "@/lib/server/auth";
 import { writeAudit } from "@/lib/server/audit";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, SESSION_COOKIE_NAME } from "@/lib/server/config";
 import type { Role } from "@/lib/roles";
+import { nextPathForRole } from "@/lib/redirect";
 
 /* 本人修改口令: 校验当前口令后更新摘要, 清除强制改密标记, 仅保留当前会话。作者: XiKeOx */
 
@@ -15,14 +16,9 @@ type PasswordBody = { current_password?: string; new_password?: string; next?: s
 const AUDIT_ACTION = "account.change_password";
 
 const HOME_BY_ROLE: Record<Role, string> = { user: "/tasks", reviewer: "/admin", admin: "/admin", developer: "/tasks" };
-/* 改密后允许回跳的站内前缀, 其余一律回角色首页, 避免被带去任意地址 */
-const RETURNABLE_PREFIXES = ["/tasks", "/my-tasks", "/tickets", "/notifications", "/messages", "/profile", "/admin", "/appeal"];
-
+/* 回跳规则与登录共用: 白名单前缀加角色收窄, 不匹配时回角色首页 */
 function returnTarget(raw: unknown, role: Role): string {
-  const fallback = HOME_BY_ROLE[role];
-  if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//")) return fallback;
-  const path = raw.split("?")[0];
-  return RETURNABLE_PREFIXES.some(prefix => path === prefix || path.startsWith(prefix + "/")) ? raw : fallback;
+  return nextPathForRole(raw, role) || HOME_BY_ROLE[role];
 }
 
 export async function POST(request: Request) {

@@ -66,16 +66,21 @@ export function TaskTimelineList({ events, defaultOpen = true, label = "处理�
   </details>;
 }
 
-export function TaskTimeline({ orderId }: { orderId: string }) {
+export function TaskTimeline({ orderId, version }: { orderId: string; version: string }) {
   const [events, setEvents] = useState<TaskEvent[]>([]);
   const [loading, setLoading] = useState(API_MODE === "api");
   const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (API_MODE !== "api") return;
     let alive = true;
+    setLoading(true);
+    setError("");
     fetch("/api/tasks/" + encodeURIComponent(orderId) + "/events", { credentials: "same-origin", cache: "no-store" })
       .then(async response => {
+        /* 无权访问按空态处理, 不向参与方页面暴露错误 */
+        if (response.status === 403 || response.status === 404) { if (alive) { setEvents([]); setError(""); } return; }
         const payload = await response.json().catch(() => null) as { data?: TaskEvent[]; message?: string } | null;
         if (!response.ok || !Array.isArray(payload?.data)) throw new Error(payload && typeof payload.message === "string" ? payload.message : "无法载入处理记录");
         if (alive) { setEvents(payload.data); setError(""); }
@@ -83,10 +88,10 @@ export function TaskTimeline({ orderId }: { orderId: string }) {
       .catch(failure => { if (alive) setError(failure instanceof Error ? failure.message : "无法载入处理记录"); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [orderId]);
+  }, [orderId, version, revision]);
 
   if (API_MODE !== "api") return null;
-  if (loading) return <p className="timeline-empty" aria-busy="true">正在载入处理记录…</p>;
-  if (error) return <p className="timeline-empty">{error}</p>;
+  if (loading && !events.length) return <p className="timeline-empty" aria-busy="true">正在载入处理记录…</p>;
+  if (error) return <p className="timeline-empty" role="alert">{error} <button type="button" className="text-button" onClick={() => setRevision(value => value + 1)}>重试</button></p>;
   return <TaskTimelineList events={events} />;
 }

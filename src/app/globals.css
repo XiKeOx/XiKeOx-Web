@@ -2762,19 +2762,6 @@ h1 {
   }
 }
 
-/* 移动端最小字号: 页脚与装饰性标签不低于可读下限 */
-@media(max-width:480px) {
-  .page-footer {
-    font-size: 10px;
-  }
-  .eyebrow {
-    font-size: 10px;
-  }
-  .mode-badge,.identity-control>span {
-    font-size: 10px;
-  }
-}
-
 /* 详情页内联信用与联系入口 */
 .credit-inline {
   display: inline-flex;
@@ -2904,7 +2891,7 @@ h1 {
 .timeline-head time {
   margin-left: auto;
   font-size: 11px;
-  color: #7d8878;
+  color: #6b766c;
 }
 .timeline-meta {
   font-size: 11px;
@@ -2935,5 +2922,17 @@ h1 {
 @media(max-width:700px) {
   .profile-role-scores {
     align-items: flex-start;
+  }
+}
+
+/* 移动端字号下限: 覆盖媒体查询里的更小取值 */
+@media(max-width:700px) {
+  .page-footer,.mode-badge,.identity-control>span {
+    font-size: 11px;
+  }
+}
+@media(max-width:480px) {
+  .page-footer,.mode-badge,.identity-control>span,.eyebrow {
+    font-size: 11px;
   }
 }

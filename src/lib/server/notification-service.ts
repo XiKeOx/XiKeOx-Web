@@ -99,11 +99,10 @@ function toRecord(row: NotificationRow): NotificationRecord {
   };
 }
 
+/* 去重由唯一索引兜底: 并发写入同一事件与引用对象时只保留一条, 不再依赖先查后插 */
 const INSERT_NOTIFICATION = "INSERT INTO notifications (recipient_id, category, event_key, title, body, ref_type, ref_id) "
   + "SELECT $1::varchar(32), $2::varchar(16), $3::varchar(48), $4::varchar(80), $5::varchar(300), $6::varchar(16), $7::varchar(64) "
-  + "WHERE NOT EXISTS ("
-  + "SELECT 1 FROM notifications WHERE recipient_id = $1::varchar(32) AND event_key = $3::varchar(48) "
-  + "AND ref_type IS NOT DISTINCT FROM $6::varchar(16) AND ref_id IS NOT DISTINCT FROM $7::varchar(64))";
+  + "ON CONFLICT DO NOTHING";
 
 /* 按接收人写入通知: 同一事件键与引用对象对同一接收人只保留一条 */
 export async function notifyUsers(

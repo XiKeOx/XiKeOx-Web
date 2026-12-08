@@ -19,7 +19,8 @@ import { Icon } from "./icons";
 import { ConfirmButton, RatingStars } from "./ui";
 
 /* 任务互评: 已完成任务展示双方评价与信用汇总, 参与方可提交一次评价。
-   评价写入与校验全部在服务端完成, 页面只负责展示与提交。作者: XiKeOx */
+   只有参与方且任务已完成时才请求接口, 避免公开任务页出现无权访问的错误;
+   任务状态变化后按 updated_at 重新拉取, 提交评价后立即呈现。作者: XiKeOx */
 
 type State = { loading: boolean; error: string; data: TaskReviewView | null };
 
@@ -109,35 +110,42 @@ function ReviewForm({ orderId, onSubmitted }: FormProps) {
   </div>;
 }
 
-export function TaskReviews({ task }: { task: Task }) {
-  const [state, setState] = useState<State>({ loading: API_MODE === "api", error: "", data: null });
+export function TaskReviews({ task, participant }: { task: Task; participant: boolean }) {
+  const visible = API_MODE === "api" && participant && task.status === "已完成";
+  const [state, setState] = useState<State>({ loading: false, error: "", data: null });
   const load = useCallback(async () => {
-    if (API_MODE !== "api") return;
-    setState({ loading: true, error: "", data: null });
+    if (!visible) return;
+    setState(previous => ({ loading: true, error: "", data: previous.data }));
     try {
       const response = await fetch("/api/tasks/" + encodeURIComponent(task.order_id) + "/reviews", { credentials: "same-origin", cache: "no-store" });
+      /* 无权访问按空态处理, 不向页面暴露错误; 网络与服务端异常才提示并允许重试 */
+      if (response.status === 403 || response.status === 404) {
+        setState({ loading: false, error: "", data: null });
+        return;
+      }
       const payload = await response.json().catch(() => null) as { message?: string; data?: TaskReviewView } | null;
       if (!response.ok || !payload?.data) throw new Error(payload && typeof payload.message === "string" ? payload.message : "无法载入评价");
       setState({ loading: false, error: "", data: payload.data });
     } catch (error) {
       setState({ loading: false, error: error instanceof Error ? error.message : "无法载入评价", data: null });
     }
-  }, [task.order_id]);
+  }, [visible, task.order_id]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, task.updated_at]);
 
   if (API_MODE !== "api") {
-    if (task.status !== "已完成") return null;
-    return <section className="detail-card"><div className="section-heading"><h2>评价与信用</h2><span className="section-caption">演示模式</span></div><p className="review-empty">演示模式不记录评价与信用数据。使用接口模式登录后，任务完成时双方可互评，评分会汇总到个人主页。</p></section>;
+    if (!participant || task.status !== "已完成") return null;
+    return <section className="detail-card"><div className="section-heading"><h2>评价与信用</h2><span className="section-caption">演示模式</span></div><p className="review-empty">演示模式不记录评价与信用数据。</p></section>;
   }
 
+  if (!visible) return null;
+
   const data = state.data;
-  const completed = task.status === "已完成";
-  if (!completed && !state.loading && !state.error && (!data || data.items.length === 0)) return null;
+  if (!state.loading && !state.error && !data) return null;
 
   return <section className="detail-card" id="task-reviews">
     <div className="section-heading"><h2>评价与信用</h2><span className="section-caption">双方各评一次，提交后不可修改</span></div>
-    {state.loading ? <p className="review-empty" aria-busy="true">正在载入评价信息…</p>
+    {state.loading && !data ? <p className="review-empty" aria-busy="true">正在载入评价信息…</p>
       : state.error ? <p className="field-error" role="alert">{state.error} <button type="button" className="text-button" onClick={() => void load()}>重试</button></p>
         : data ? <>
           <div className="review-summary-grid">
@@ -155,7 +163,8 @@ export function TaskReviews({ task }: { task: Task }) {
               [result.review.reviewer_role === "publisher" ? "taker" : "publisher"]: result.summary,
             },
           } })} />}
-          {!data.can_review && completed && data.mine && <p className="review-done"><Icon name="check" size={15} />你已提交评价，等待对方评价。</p>}
+          {!data.can_review && data.mine && data.items.length < 2 && <p className="review-done"><Icon name="check" size={15} />你已提交评价，等待对方评价。</p>}
+          {!data.can_review && data.mine && data.items.length >= 2 && <p className="review-done"><Icon name="check" size={15} />双方评价已完成，感谢彼此的信任。</p>}
         </> : null}
   </section>;
 }

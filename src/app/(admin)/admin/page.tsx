@@ -33,9 +33,9 @@ const ROLE_HINT: Record<Role, string> = {
 };
 
 /* 等待时长按分钟向下取整, 超过一天折算为天与小时, 便于判断积压严重程度 */
-function waitText(minutes: number | null): string {
-  if (minutes === null) return "无积压";
-  if (minutes < 60) return Math.max(1, minutes) + " 分钟";
+function waitText(minutes: number): string {
+  if (minutes <= 0) return "不足 1 分钟";
+  if (minutes < 60) return minutes + " 分钟";
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return hours + " 小时";
   const days = Math.floor(hours / 24);
@@ -72,7 +72,7 @@ export default async function AdminHomePage() {
     <section className="admin-trend-grid">
       <div className="admin-trend-card">
         <div className="section-heading"><h2>近 7 天新增</h2><span className="section-caption">按 Asia/Shanghai 自然日统计</span></div>
-        <div className="admin-trend-chart" role="img" aria-label="近 7 天任务与工单新增数量">
+        <div className="admin-trend-chart" role="img" aria-label={"近 7 天任务与工单新增: " + overview.trend.map(point => point.label + " 任务 " + point.tasks + " 条, 工单 " + point.tickets + " 条").join("; ")}>
           {overview.trend.map(point => <div className="admin-trend-col" key={point.day}>
             <span className="admin-trend-values">{point.tasks} / {point.tickets}</span>
             <span className="admin-trend-bars">
@@ -87,8 +87,8 @@ export default async function AdminHomePage() {
       <div className="admin-trend-card">
         <div className="section-heading"><h2>积压与响应</h2><span className="section-caption">越久未处理越需要优先介入</span></div>
         <dl className="admin-aging">
-          <div><dt>待审核任务</dt><dd>{overview.tasks.pending_review} 条<small>最久等待 {waitText(overview.tasks.oldest_pending_minutes)}</small></dd></div>
-          <div><dt>待受理工单</dt><dd>{overview.tickets.pending_accept} 条<small>最久等待 {waitText(overview.tickets.oldest_open_minutes)}</small></dd></div>
+          <div><dt>待审核任务</dt><dd>{overview.tasks.pending_review} 条{overview.tasks.oldest_pending_minutes !== null && <small>最久等待 {waitText(overview.tasks.oldest_pending_minutes)}</small>}</dd></div>
+          <div><dt>待受理工单</dt><dd>{overview.tickets.pending_accept} 条{overview.tickets.oldest_open_minutes !== null && <small>最久等待 {waitText(overview.tickets.oldest_open_minutes)}</small>}</dd></div>
           <div><dt>处理中工单</dt><dd>{overview.tickets.in_progress} 条<small>待补充 {overview.tickets.need_info} 条</small></dd></div>
           <div><dt>近七天互评</dt><dd>{overview.reviews_7d} 条<small>完成一次任务双方各评一次</small></dd></div>
         </dl>

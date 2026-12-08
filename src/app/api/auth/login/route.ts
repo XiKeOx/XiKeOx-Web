@@ -7,6 +7,9 @@ import type { AccountStatus, Role } from "@/lib/roles";
 
 /* 学号与口令登录。停用账号仍可登录, 但只获得受限会话, 仅能申诉与查看本人信息。作者: XiKeOx */
 
+/* 学号格式与注册, 账号创建保持一致, 格式不合法直接按登录失败处理, 不进入限流表 */
+const USER_ID_PATTERN = /^[A-Za-z0-9_-]{4,32}$/;
+
 type LoginBody = { user_id?: string; password?: string };
 
 type AccountRow = QueryResultRow & {
@@ -25,6 +28,7 @@ export async function POST(request: Request) {
     const userId = (body.user_id || "").trim();
     const password = body.password || "";
     if (!userId || !password) throw new ApiError(400, "请填写学号与口令");
+    if (!USER_ID_PATTERN.test(userId)) throw new ApiError(401, "学号或口令不正确");
     /* 同一学号连续失败过多时暂时拒绝, 不区分账号是否存在 */
     const gate = loginGate(userId);
     if (!gate.allowed) {

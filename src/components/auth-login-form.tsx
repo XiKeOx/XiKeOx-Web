@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { login } from "@/lib/client/auth-api";
+import { nextPathForRole } from "@/lib/redirect";
+import type { Role } from "@/lib/roles";
 import { Icon } from "./icons";
 import { PageHeading } from "./ui";
 import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-form";
@@ -13,17 +15,6 @@ import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-f
 
 const ROLE_HOME: Record<string, string> = { user: "/tasks", developer: "/tasks", reviewer: "/admin", admin: "/admin" };
 
-/* 回跳范围与改密接口保持一致: 只接受站内业务路径, 并按角色收窄管理端与业务端 */
-const RETURNABLE_PREFIXES = ["/tasks", "/my-tasks", "/tickets", "/notifications", "/messages", "/profile", "/admin", "/appeal"];
-
-function nextTarget(rawPath: string, role: string): string {
-  if (!rawPath.startsWith("/") || rawPath.startsWith("//")) return "";
-  const path = rawPath.split("?")[0];
-  if (!RETURNABLE_PREFIXES.some(prefix => path === prefix || path.startsWith(prefix + "/"))) return "";
-  const staff = role === "reviewer" || role === "admin";
-  if (staff !== path.startsWith("/admin")) return "";
-  return rawPath;
-}
 
 export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
   const router = useRouter();
@@ -48,8 +39,8 @@ export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
       const target = result.restricted
         ? "/appeal"
         : result.user.must_change_password
-          ? "/password" + (nextTarget(nextPath, result.user.role) ? "?next=" + encodeURIComponent(nextTarget(nextPath, result.user.role)) : "")
-          : nextTarget(nextPath, result.user.role) || ROLE_HOME[result.user.role] || "/tasks";
+          ? "/password" + (nextPathForRole(nextPath, result.user.role as Role) ? "?next=" + encodeURIComponent(nextPathForRole(nextPath, result.user.role as Role)) : "")
+          : nextPathForRole(nextPath, result.user.role as Role) || ROLE_HOME[result.user.role] || "/tasks";
       router.replace(target);
       router.refresh();
     } catch (error) {

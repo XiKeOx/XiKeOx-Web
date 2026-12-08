@@ -32,7 +32,7 @@ export async function expireOverdueTasks(): Promise<number> {
   const result = await getPool().query(
     "WITH expired AS ("
     + " UPDATE tasks SET status = '已取消', cancel_reason = $1, cancel_by = NULL, updated_at = now()"
-    + " WHERE status = '待接单' AND expect_time <= now()"
+    + " WHERE order_id IN (SELECT order_id FROM tasks WHERE status = '待接单' AND expect_time <= now() LIMIT 200)"
     + " RETURNING order_id, title, publisher_id"
     + "), logged AS ("
     + " INSERT INTO task_events (order_id, actor_id, action, from_status, to_status, detail)"

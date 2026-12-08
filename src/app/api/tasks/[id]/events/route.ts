@@ -1,5 +1,5 @@
 import { ok, serve } from "@/lib/server/api";
-import { requireUser } from "@/lib/server/authz";
+import { requireActiveUser } from "@/lib/server/authz";
 import { listTaskEvents } from "@/lib/server/tasks/events";
 import { validateTaskId } from "@/lib/server/tasks/validation";
 
@@ -7,7 +7,7 @@ import { validateTaskId } from "@/lib/server/tasks/validation";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   return serve(async () => {
     const { id } = await params;
-    const user = await requireUser();
+    const user = await requireActiveUser();
     return ok(await listTaskEvents(validateTaskId(id), user));
   });
 }

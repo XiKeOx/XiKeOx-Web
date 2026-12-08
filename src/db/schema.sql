@@ -118,6 +118,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   read_at         TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications (recipient_id, is_read, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_notifications_dedupe ON notifications (recipient_id, event_key, ref_type, ref_id) NULLS NOT DISTINCT;
 
 CREATE TABLE IF NOT EXISTS conversations (
   conversation_id VARCHAR(64) PRIMARY KEY,

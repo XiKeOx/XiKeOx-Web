@@ -242,7 +242,7 @@ pnpm lint
 pnpm build
 ```
 
-接口冒烟在应用启动后于根目录执行, 需要开发者账号, 会写入带 `smoke` 前缀的测试记录:
+接口冒烟在应用启动后于 src/ 下执行, 提供开发者账号可跑完整检查, 会写入带 `smoke` 前缀的测试记录:
 
 ```bash
 SMOKE_DEV_USER=<开发者学号> SMOKE_DEV_PASSWORD=<口令> node ../scripts/smoke-api.mjs

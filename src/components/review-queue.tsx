@@ -142,7 +142,7 @@ export function ReviewQueueView() {
     if (note.length > 200) { notify("审核意见不能超过200字", "error"); return; }
     setPending(task.order_id);
     try {
-      await adminRequest<ReviewTask>("/api/review/tasks/" + encodeURIComponent(task.order_id) + "/decision", { method: "POST", body: JSON.stringify({ decision, note }) });
+      await adminRequest<ReviewTask>("/api/review/tasks/" + encodeURIComponent(task.order_id) + "/decision", { method: "POST", body: JSON.stringify({ decision, note, expected_updated_at: task.updated_at }) });
       notify(decision === "approve" ? "已通过审核，任务进入待接单" : "已驳回任务，发布者可修改后重新提交");
       updateNote(task.order_id, "");
       setRevision(value => value + 1);

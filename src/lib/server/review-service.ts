@@ -139,34 +139,43 @@ export async function listReviewQueue(actor: SessionUser, filter: unknown): Prom
 export const REVIEW_DECISIONS = ["approve", "reject"] as const;
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 
-export type ReviewDecisionInput = { decision?: unknown; note?: unknown };
+export type ReviewDecisionInput = { decision?: unknown; note?: unknown; expected_updated_at?: unknown };
 
 /* 结论与意见: 通过与驳回都必须写明审核意见, 意见长度与任务表列宽一致 */
-function parseDecision(input: ReviewDecisionInput): { decision: ReviewDecision; note: string } {
+function parseDecision(input: ReviewDecisionInput): { decision: ReviewDecision; note: string; expectedUpdatedAt: string } {
   const decision = input?.decision;
   if (decision !== "approve" && decision !== "reject") throw new ApiError(400, "审核结论只能是 approve 或 reject");
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (!note) throw new ApiError(400, "请填写审核意见");
   if (note.length > 200) throw new ApiError(400, "审核意见不能超过200字");
-  return { decision, note };
+  const expectedUpdatedAt = typeof input.expected_updated_at === "string" ? input.expected_updated_at : "";
+  return { decision, note, expectedUpdatedAt };
 }
 
 /* 审核判定: 只有待审核任务可判定, 通过进入待接单, 驳回进入已驳回并保留意见供发布者修改后重新提交 */
 export async function decideReviewTask(actor: SessionUser, rawId: string, input: ReviewDecisionInput): Promise<ReviewTask> {
   assertReviewer(actor);
   const id = validateTaskId(rawId);
-  const { decision, note } = parseDecision(input ?? {});
+  const { decision, note, expectedUpdatedAt } = parseDecision(input ?? {});
   const targetStatus: TaskStatus = decision === "approve" ? "待接单" : "已驳回";
   const task = await withClient(async client => {
     await client.query("BEGIN");
     try {
-      const locked = await client.query<{ order_id: string; title: string; status: TaskStatus; publisher_id: string }>(
-        "SELECT order_id, title, status, publisher_id FROM tasks WHERE order_id = $1 FOR UPDATE",
+      const locked = await client.query<{ order_id: string; title: string; status: TaskStatus; publisher_id: string; expect_time: Date; updated_at: Date }>(
+        "SELECT order_id, title, status, publisher_id, expect_time, updated_at FROM tasks WHERE order_id = $1 FOR UPDATE",
         [id],
       );
       const row = locked.rows[0];
       if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
       if (row.status !== "待审核") throw new ApiError(409, "任务已不在待审核队列，请刷新后重试");
+      /* 队列里看到的内容与当前内容一致才能判定, 防止发布者在待审核期间修改后批准了没看过的版本 */
+      if (expectedUpdatedAt && row.updated_at.toISOString() !== expectedUpdatedAt) {
+        throw new ApiError(409, "任务内容已更新, 请刷新审核队列后重新审核");
+      }
+      /* 期望送达时间已过的任务通过后会立即被超时治理下架, 这里直接要求驳回 */
+      if (decision === "approve" && row.expect_time.getTime() <= Date.now()) {
+        throw new ApiError(409, "任务期望送达时间已过, 请驳回并让发布者修改后重新提交");
+      }
       /* 状态条件写进同一条 UPDATE: 行锁之外再以当前状态兜底, 防止并发下重复判定 */
       const updatedRow = await client.query(
         "UPDATE tasks SET status = $1, reviewed_by = $2, reviewed_at = now(), review_note = $3, updated_at = now() WHERE order_id = $4 AND status = '待审核'",
