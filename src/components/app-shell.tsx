@@ -16,6 +16,7 @@ const businessNavigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/tasks/new", label: "发布任务", icon: "plus" },
   { href: "/my-tasks", label: "我的任务", icon: "bag" },
   { href: "/tickets", label: "我的工单", icon: "file" },
+  { href: "/settings", label: "个人设置", icon: "gear" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

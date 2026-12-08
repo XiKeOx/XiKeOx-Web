@@ -28,7 +28,7 @@ function taskHallPath(path: string): boolean {
 
 /* 受限会话只能查看本人信息, 公开主页与业务页面都属于受限范围 */
 function restrictedPath(path: string): boolean {
-  return taskHallPath(path) || path === "/profile" || path.startsWith("/profile/");
+  return taskHallPath(path) || path === "/profile" || path.startsWith("/profile/") || path === "/settings";
 }
 
 export default async function UserLayout({ children }: { children: ReactNode }) {

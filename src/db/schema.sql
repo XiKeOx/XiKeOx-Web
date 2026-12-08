@@ -12,6 +12,7 @@ DO $$ BEGIN CREATE TYPE task_status_enum AS ENUM ('待审核', '待接单', '已
 CREATE TABLE IF NOT EXISTS users (
   user_id              VARCHAR(32)  PRIMARY KEY,
   display_name         VARCHAR(40)  NOT NULL,
+  email                VARCHAR(120),
   password_hash        VARCHAR(255) NOT NULL,
   role                 system_role_enum NOT NULL DEFAULT 'user',
   status               user_status_enum NOT NULL DEFAULT 'active',
@@ -20,7 +21,22 @@ CREATE TABLE IF NOT EXISTS users (
   created_at           TIMESTAMPTZ  NOT NULL DEFAULT now(),
   updated_at           TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
-COMMENT ON TABLE users IS '平台用户表: 学号即登录账号, role 为四类系统角色, status 为账号状态, 开发者创建的账号需首次登录改密';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email_lower ON users (lower(email)) WHERE email IS NOT NULL;
+COMMENT ON TABLE users IS '平台用户表: 学号即登录账号, email 为可选绑定邮箱, role 为四类系统角色, status 为账号状态, 开发者创建的账号需首次登录改密';
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+  verification_id BIGSERIAL PRIMARY KEY,
+  email           VARCHAR(120) NOT NULL,
+  purpose         VARCHAR(16) NOT NULL,
+  user_id         VARCHAR(32),
+  code_hash       VARCHAR(255) NOT NULL,
+  attempts        SMALLINT NOT NULL DEFAULT 0,
+  expires_at      TIMESTAMPTZ NOT NULL,
+  consumed_at     TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_email_verifications_lookup ON email_verifications (email, purpose, created_at DESC);
+COMMENT ON TABLE email_verifications IS '邮箱验证码: 注册与邮箱变更各用一次, 验证码只保存摘要, 有过期时间与尝试次数';
 
 CREATE TABLE IF NOT EXISTS sessions (
   token      VARCHAR(64) PRIMARY KEY,

@@ -71,6 +71,7 @@ pnpm exec tsc --noEmit
 |:---:|:---:|
 | 页面 | 路径 |
 | 登录 / 注册 / 改密 / 申诉 | `/login` `/register` `/password` `/appeal` |
+| 个人设置 | `/settings` |
 | 任务大厅 / 发布 / 我的任务 / 详情 / 修改 | `/tasks` `/tasks/new` `/my-tasks` `/tasks/[id]` `/tasks/[id]/edit` |
 | 个人主页 | `/profile/[id]` |
 | 演示入口 | `/demo` `/demo/tasks/new` `/demo/tasks/[id]` `/demo/my-tasks` |
@@ -147,6 +148,8 @@ pnpm exec tsc --noEmit
 | `lib/server/tasks/expiry.ts` | 超时任务扫描, 到期提醒与自动下架 |
 | `lib/server/rate-limit.ts` | 登录失败限流 |
 | `lib/server/users-service.ts` | 账号治理与审计检索 |
+| `lib/server/mailer.ts` | SMTP 邮件发送与署名 |
+| `lib/server/email-verification.ts` | 邮箱验证码签发, 限频, 校验与消费 |
 | `lib/server/notification-service.ts`, `message-service.ts` | 通知与私信 |
 | `lib/server/logging/` | 分级日志, 落盘轮转与访问日志 |
 | `lib/server/system-service.ts`, `settings.ts` | 健康检查与功能开关 |
@@ -155,7 +158,8 @@ pnpm exec tsc --noEmit
 
 |:---:|:---|
 | 分组 | 路径 |
-| 认证 | `POST /api/auth/register` `login` `logout` `password`, `GET /api/auth/me` |
+| 认证 | `POST /api/auth/register` `login` `logout` `password`, `POST /api/auth/register/code`, `GET /api/auth/me` |
+| 个人设置 | `GET/PATCH /api/account/email`, `POST /api/account/email/code` |
 | 任务 | `GET/POST /api/tasks`, `GET/PATCH /api/tasks/[id]`, `claim` `cancel` `confirm` `progress` |
 | 互评 | `GET/POST /api/tasks/[id]/reviews` |
 | 处理记录 | `GET /api/tasks/[id]/events`, `GET /api/tasks/[id]/conversation` |
@@ -200,6 +204,8 @@ pnpm exec tsc --noEmit
 | `XIKEOX_DEVELOPER_BOOTSTRAP` | 首位开发者引导, 格式 `学号:口令[:昵称]`, 仅在账号不存在时创建 |
 | `LOG_LEVEL` `LOG_DIR` `LOG_MAX_BYTES` `LOG_RETENTION_DAYS` `LOG_MAX_FILES` `LOG_RING_SIZE` `LOG_ACCESS` | 日志级别, 目录, 轮转与保留 |
 | `COOKIE_INSECURE` | 设为 `1` 时本地 http 调试可关闭 Cookie 的 secure 标记 |
+| `SMTP_HOST` `SMTP_PORT` `SMTP_SECURE` | 邮件服务器地址, 端口与是否隐式 TLS; 默认 465 与 true |
+| `SMTP_USER` `SMTP_PASSWORD` `SMTP_FROM` | 发件账号, 口令与发件地址; 未配置时验证码接口返回 502 |
 
 ## 目录组织
 
@@ -229,6 +235,7 @@ src/
 - 个人主页只展示汇总与最近评价, 不提供完整任务历史列表
 - 演示入口独立于正式站点, 只覆盖任务发布与接取, 保留普通用户双身份; 不覆盖审核, 工单, 通知, 私信与互评
 - 认证申请工单默认关闭, 需要在系统运维页开启
+- 注册与邮箱变更依赖外部 SMTP; 未提供通过邮箱找回口令的流程
 - 日志面板不展示业务审计表, 两者职责分离
 
 ## 技术栈

@@ -46,6 +46,12 @@
 - 只有存在的账号在口令错误时计数; 连续失败达到上限后暂时拒绝登录, 限流在进程内计数
 - 页面与接口统一添加基础安全响应头, 不依赖反向代理配置
 
+### 注册与邮箱
+
+- 自助注册必须填写学号, 昵称, 邮箱与一次性验证码, 邮箱全局唯一
+- 验证码通过外部 SMTP 发送, 6 位数字, 10 分钟内有效, 同一验证码最多尝试 5 次
+- 个人设置支持更换邮箱, 需要新邮箱验证码与当前口令, 成功后清除其他设备会话
+
 ### 数据
 
 - 基线结构 `src/db/schema.sql`, 增量迁移 `src/db/migrations/`, 启动时按版本执行并记录到 `schema_migrations`
@@ -140,6 +146,7 @@ XiKeOx-Web/
 | 系统日志目录与保留 | `src/.logs/`, 单文件 5MB, 保留 14 天或 14 个文件 | `src/.env.example` 与 `src/lib/server/logging/config.ts` |
 | 前端作者信息 | 由常量集中定义 | `src/lib/tasks.ts` 的 `FRONTEND_AUTHOR` 与 `PROJECT_AUTHOR` |
 | 演示入口 | `/demo` 独立路由, 数据只写在浏览器 localStorage | `src/app/(demo)/demo/`, `src/components/demo-provider.tsx` |
+| 邮件服务 | SMTP 环境变量配置, 正文末尾署名 `XiKeOx · 西科牛` | `src/lib/server/mailer.ts`, `src/lib/server/email-verification.ts` |
 | 校园地点清单 | 集中定义的常量数组 | `src/lib/tasks.ts` 的 `CAMPUS_LOCATIONS` |
 
 ## 版本号索引
