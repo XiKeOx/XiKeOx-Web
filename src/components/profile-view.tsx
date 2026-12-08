@@ -2,40 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { API_MODE, formatDate } from "@/lib/tasks";
+import { formatDate } from "@/lib/tasks";
 import { ROLE_LABELS } from "@/lib/roles";
 import { formatRating, ratingLabel, type PublicProfile } from "@/lib/reviews";
-import { currentDemoUser, readDemo } from "@/lib/client/demo";
 import { Icon } from "./icons";
 import { BackLink, EmptyState, RatingStars } from "./ui";
 
-/* 个人主页: 接口模式读取服务端信用汇总, 演示模式按本地演示任务统计数量。
-   页面不展示学号与联系方式, 只保留互助所需的昵称, 角色与评价信息。作者: XiKeOx */
-
-function demoProfile(userId: string): PublicProfile | null {
-  const state = readDemo();
-  const tasks = state.tasks;
-  const known = tasks.some(task => task.publisher_id === userId || task.taker_id === userId);
-  if (!known) return null;
-  const name = tasks.find(task => task.publisher_id === userId)?.publisher_name || tasks.find(task => task.taker_id === userId)?.taker_name || "演示同学";
-  return {
-    display_name: name,
-    role: "user",
-    status: "active",
-    created_at: "2026-09-01T00:00:00.000Z",
-    stats: {
-      published: tasks.filter(task => task.publisher_id === userId).length,
-      published_done: tasks.filter(task => task.publisher_id === userId && task.status === "已完成").length,
-      taken: tasks.filter(task => task.taker_id === userId).length,
-      taken_done: tasks.filter(task => task.taker_id === userId && task.status === "已完成").length,
-      cancelled: tasks.filter(task => task.status === "已取消" && task.cancel_by === userId).length,
-      expired: 0,
-    },
-    rating: { average: 0, count: 0, as_publisher: { average: 0, count: 0 }, as_taker: { average: 0, count: 0 }, distribution: [5, 4, 3, 2, 1].map(value => ({ rating: value, count: 0 })), tags: [] },
-    recent_reviews: [],
-    relation: currentDemoUser().user_id === userId ? "self" : "visitor",
-  };
-}
+/* 个人主页: 读取服务端信用汇总, 页面不展示学号与联系方式, 只保留互助所需的昵称, 角色与评价信息。作者: XiKeOx */
 
 function Stat({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return <div className="profile-stat"><span>{label}</span><strong>{value}</strong>{hint && <small>{hint}</small>}</div>;
@@ -53,18 +26,6 @@ export function ProfileView({ userId }: { userId: string }) {
 
   useEffect(() => {
     let alive = true;
-    if (API_MODE !== "api") {
-      try {
-        const local = demoProfile(userId);
-        if (!local) setError("演示数据中没有这个账号的记录。");
-        else setProfile(local);
-      } catch (failure) {
-        setError(failure instanceof Error ? failure.message : "无法读取演示数据");
-      } finally {
-        setLoading(false);
-      }
-      return () => { alive = false; };
-    }
     fetch("/api/users/" + encodeURIComponent(userId) + "/profile", { credentials: "same-origin", cache: "no-store" })
       .then(async response => {
         const payload = await response.json().catch(() => null) as { data?: PublicProfile; message?: string } | null;

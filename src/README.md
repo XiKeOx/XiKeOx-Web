@@ -26,7 +26,8 @@ pnpm dev
 
 `pnpm dev` 与 `pnpm start` 都经由 `scripts/serve.mjs` 读取 `.env` 中的 `HOST` 与 `PORT`, 默认 `127.0.0.1:25011`。
 
-浏览器打开 [http://127.0.0.1:25011](http://127.0.0.1:25011), 首页进入任务大厅或登录页。
+浏览器打开 [http://127.0.0.1:25011](http://127.0.0.1:25011), 未登录会进入登录页; 正式页面全部使用真实接口与账号体系。
+只查看任务流程时可在登录页或顶栏进入 [演示入口](/demo), 演示数据仅保存在当前浏览器, 不影响正式数据。
 
 生产模式:
 
@@ -72,6 +73,7 @@ pnpm exec tsc --noEmit
 | 登录 / 注册 / 改密 / 申诉 | `/login` `/register` `/password` `/appeal` |
 | 任务大厅 / 发布 / 我的任务 / 详情 / 修改 | `/tasks` `/tasks/new` `/my-tasks` `/tasks/[id]` `/tasks/[id]/edit` |
 | 个人主页 | `/profile/[id]` |
+| 演示入口 | `/demo` `/demo/tasks/new` `/demo/tasks/[id]` `/demo/my-tasks` |
 | 我的工单 / 新建 / 详情 | `/tickets` `/tickets/new` `/tickets/[id]` |
 | 通知中心 / 私信 | `/notifications` `/messages` `/messages/[id]` |
 
@@ -194,7 +196,6 @@ pnpm exec tsc --noEmit
 |:---:|:---:|
 | 变量 | 说明 |
 | `HOST` `PORT` | 应用监听地址与端口, 由 `scripts/serve.mjs` 读取, dev 与 start 共用; 默认 `127.0.0.1:25011` |
-| `NEXT_PUBLIC_API_MODE` | `api` 调用同源接口; 缺省或 `demo` 使用本地演示数据 |
 | `PGPORT` `PGDATA_DIR` | 数据库端口与数据目录 |
 | `XIKEOX_DEVELOPER_BOOTSTRAP` | 首位开发者引导, 格式 `学号:口令[:昵称]`, 仅在账号不存在时创建 |
 | `LOG_LEVEL` `LOG_DIR` `LOG_MAX_BYTES` `LOG_RETENTION_DAYS` `LOG_MAX_FILES` `LOG_RING_SIZE` `LOG_ACCESS` | 日志级别, 目录, 轮转与保留 |
@@ -226,7 +227,7 @@ src/
 - 未实现在线支付, 邮件与浏览器推送
 - 互评只做展示, 不提供修改, 删除, 追评与信用分换算, 也没有公开排行榜
 - 个人主页只展示汇总与最近评价, 不提供完整任务历史列表
-- 演示模式只保留普通用户双身份, 管理端不提供演示身份; 演示模式不覆盖工单, 通知, 私信与互评
+- 演示入口独立于正式站点, 只覆盖任务发布与接取, 保留普通用户双身份; 不覆盖审核, 工单, 通知, 私信与互评
 - 认证申请工单默认关闭, 需要在系统运维页开启
 - 日志面板不展示业务审计表, 两者职责分离
 

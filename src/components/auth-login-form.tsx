@@ -65,6 +65,7 @@ export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
           <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="arrow" size={18} />{pending ? "正在登录…" : "登录"}</button>
           <p className="form-caption">登录失败时不区分账号不存在与口令错误，请一并核对后重试。</p>
           <p className="form-caption">还没有账号？<Link className="text-button" href="/register">注册普通用户</Link></p>
+          <p className="form-caption">只想先看看？<Link className="text-button" href="/demo">进入演示模式</Link></p>
           <p className="form-caption">账号已被停用？停用账号仍可用学号与口令登录，登录后进入申诉页。</p>
         </div>
       </form>

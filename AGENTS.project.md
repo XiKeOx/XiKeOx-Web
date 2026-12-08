@@ -139,6 +139,7 @@ XiKeOx-Web/
 | 口令长度 | 6 到 64 位 | `src/lib/server/config.ts` |
 | 系统日志目录与保留 | `src/.logs/`, 单文件 5MB, 保留 14 天或 14 个文件 | `src/.env.example` 与 `src/lib/server/logging/config.ts` |
 | 前端作者信息 | 由常量集中定义 | `src/lib/tasks.ts` 的 `FRONTEND_AUTHOR` 与 `PROJECT_AUTHOR` |
+| 演示入口 | `/demo` 独立路由, 数据只写在浏览器 localStorage | `src/app/(demo)/demo/`, `src/components/demo-provider.tsx` |
 | 校园地点清单 | 集中定义的常量数组 | `src/lib/tasks.ts` 的 `CAMPUS_LOCATIONS` |
 
 ## 版本号索引

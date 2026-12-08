@@ -3,10 +3,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { TaskProvider } from "@/components/task-provider";
-import { API_MODE } from "@/lib/tasks";
 import { currentUser } from "@/lib/server/auth";
 
-/* 用户端页面外框: 接口模式先按会话判定登录与改密, 演示模式保持本地演示身份, 不强制登录。作者: XiKeOx */
+/* 用户端页面外框: 正式页面全部要求登录与有效账号, 演示数据改由 /demo 独立入口承载。作者: XiKeOx */
 
 /* 与 src/proxy.ts 约定的原始路径请求头 */
 const PATH_HEADER = "x-xikeox-path";
@@ -33,13 +32,11 @@ function restrictedPath(path: string): boolean {
 }
 
 export default async function UserLayout({ children }: { children: ReactNode }) {
-  if (API_MODE === "api") {
-    const user = await currentUser();
-    if (!user) redirect("/login");
-    const path = originalPath((await headers()).get(PATH_HEADER));
-    if (user.must_change_password) redirect("/password" + (path ? "?next=" + encodeURIComponent(path) : ""));
-    if (restrictedPath(path) && user.status !== "active") redirect("/appeal");
-    if (taskHallPath(path) && (user.role === "reviewer" || user.role === "admin")) redirect("/admin");
-  }
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const path = originalPath((await headers()).get(PATH_HEADER));
+  if (user.must_change_password) redirect("/password" + (path ? "?next=" + encodeURIComponent(path) : ""));
+  if (restrictedPath(path) && user.status !== "active") redirect("/appeal");
+  if (taskHallPath(path) && (user.role === "reviewer" || user.role === "admin")) redirect("/admin");
   return <TaskProvider><AppShell>{children}</AppShell></TaskProvider>;
 }

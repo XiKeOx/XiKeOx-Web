@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
-import { API_MODE, FRONTEND_AUTHOR, PROJECT_AUTHOR, type User } from "@/lib/tasks";
+import { FRONTEND_AUTHOR, PROJECT_AUTHOR, type User } from "@/lib/tasks";
 import { Icon, type IconName } from "./icons";
 import NotificationBadge from "./notification-badge";
 
@@ -105,7 +105,7 @@ export function AdminShell({ user, children }: { user: User; children: ReactNode
     </aside>
     <div className="main-frame">
       <header className="topbar">
-        <div className="campus-label"><Icon name="pin" size={17} /><span>管理端</span><span className="topbar-separator" /><span className={`mode-badge ${API_MODE}`}>{API_MODE === "demo" ? "演示模式" : "接口模式"}</span></div>
+        <div className="campus-label"><Icon name="pin" size={17} /><span>管理端</span><span className="topbar-separator" /><span className="mode-badge api">管理端</span></div>
         <div className="topbar-actions"><span className={`admin-role-badge role-${user.role}`}>{ROLE_LABELS[user.role]}</span><span className="avatar">{user.display_name.slice(0, 1) || "管"}</span><span className="identity-name">{user.display_name}<small>{user.user_id}</small></span></div>
       </header>
       <main id="main-content" tabIndex={-1} className="content-area">{children}</main>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { API_MODE, formatDate, type Task } from "@/lib/tasks";
+import { formatDate, type Task } from "@/lib/tasks";
 import {
   REVIEW_COMMENT_MAX,
   REVIEW_RATINGS,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/reviews";
 import { Icon } from "./icons";
 import { ConfirmButton, RatingStars } from "./ui";
+import { useTasks } from "./task-provider";
 
 /* 任务互评: 已完成任务展示双方评价与信用汇总, 参与方可提交一次评价。
    只有参与方且任务已完成时才请求接口, 避免公开任务页出现无权访问的错误;
@@ -111,7 +112,8 @@ function ReviewForm({ orderId, onSubmitted }: FormProps) {
 }
 
 export function TaskReviews({ task, participant }: { task: Task; participant: boolean }) {
-  const visible = API_MODE === "api" && participant && task.status === "已完成";
+  const { mode } = useTasks();
+  const visible = mode === "api" && participant && task.status === "已完成";
   const [state, setState] = useState<State>({ loading: false, error: "", data: null });
   const inflight = useRef(false);
   const load = useCallback(async () => {
@@ -146,11 +148,6 @@ export function TaskReviews({ task, participant }: { task: Task; participant: bo
     document.addEventListener("visibilitychange", onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [visible, load]);
-
-  if (API_MODE !== "api") {
-    if (!participant || task.status !== "已完成") return null;
-    return <section className="detail-card"><div className="section-heading"><h2>评价与信用</h2><span className="section-caption">演示模式</span></div><p className="review-empty">演示模式不记录评价与信用数据。</p></section>;
-  }
 
   if (!visible) return null;
 

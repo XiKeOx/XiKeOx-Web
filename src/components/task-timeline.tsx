@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_MODE, formatDate } from "@/lib/tasks";
+import { formatDate } from "@/lib/tasks";
 import { Icon } from "./icons";
+import { useTasks } from "./task-provider";
 
 /* 任务时间线: 展示每次状态迁移的时间, 操作者与结果, 供参与方核对处理过程。
    事件由服务端在状态变更的同一事务内写入, 页面只读。作者: XiKeOx */
@@ -67,14 +68,15 @@ export function TaskTimelineList({ events, defaultOpen = true, label = "处理�
 }
 
 export function TaskTimeline({ orderId, version }: { orderId: string; version: string }) {
+  const { mode } = useTasks();
   const [events, setEvents] = useState<TaskEvent[]>([]);
-  const [loading, setLoading] = useState(API_MODE === "api");
+  const [loading, setLoading] = useState(mode === "api");
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    if (API_MODE !== "api") return;
+    if (mode !== "api") return;
     let alive = true;
     setLoading(true);
     setError("");
@@ -90,9 +92,9 @@ export function TaskTimeline({ orderId, version }: { orderId: string; version: s
       .catch(failure => { if (alive) setError(failure instanceof Error ? failure.message : "无法载入处理记录"); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [orderId, version, revision]);
+  }, [orderId, version, revision, mode]);
 
-  if (API_MODE !== "api" || denied) return null;
+  if (mode !== "api" || denied) return null;
   if (loading && !events.length) return <p className="timeline-empty" aria-busy="true">正在载入处理记录…</p>;
   if (error) return <p className="timeline-empty" role="alert">{error} <button type="button" className="text-button" onClick={() => setRevision(value => value + 1)}>重试</button></p>;
   return <TaskTimelineList events={events} />;
