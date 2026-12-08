@@ -7,6 +7,7 @@ import { writeAudit } from "./audit";
 import { safeNotifyEvent } from "./notify-events";
 import { ROLE_LABELS, type AccountStatus, type Role, isRole, ACCOUNT_STATUSES } from "../roles";
 import type { User } from "../tasks";
+import { TICKET_TYPE_LABELS, type TicketType } from "./ticket-routing";
 
 /* 账号治理服务: 列表, 创建, 角色与状态调整, 口令重置与强制下线, 以及审计检索。
    权限在服务端按操作者角色逐项判定, 每次写操作与业务变更同事务写入审计。作者: XiKeOx */
@@ -247,7 +248,7 @@ export async function createUserAccount(actor: User, input: CreateUserInput): Pr
     }, client);
   });
   const created = await reloadManagedUser(userId);
-  await safeNotifyEvent("account.updated", { title: "账号已创建", body: "你的账号已由开发者创建, 首次登录需要修改口令", refType: "user", refId: userId }, { targetUserId: userId, operatorId: actor.user_id });
+  await safeNotifyEvent("account.updated", { title: "账号已创建", body: "你的账号已由开发者创建, 首次登录需要修改口令", refType: "user", refId: userId, dedupeKey: String(Date.now()) }, { targetUserId: userId, operatorId: actor.user_id });
   return { user: created, temporary_password: temporaryPassword };
 }
 
@@ -292,7 +293,7 @@ export async function updateUserAccount(actor: User, targetId: string, input: Up
     }
   });
   const updated = await reloadManagedUser(targetId);
-  await safeNotifyEvent("account.updated", { title: "账号信息已变更", body: "你的账号角色或状态已被管理员调整, 如非本人操作请提交工单", refType: "user", refId: targetId }, { targetUserId: targetId, operatorId: actor.user_id });
+  await safeNotifyEvent("account.updated", { title: "账号信息已变更", body: "你的账号角色或状态已被管理员调整, 如非本人操作请提交工单", refType: "user", refId: targetId, dedupeKey: String(Date.now()) }, { targetUserId: targetId, operatorId: actor.user_id });
   return updated;
 }
 
@@ -318,7 +319,7 @@ export async function resetUserPassword(actor: User, targetId: string): Promise<
     }, client);
   });
   const user = await reloadManagedUser(targetId);
-  await safeNotifyEvent("account.updated", { title: "口令已重置", body: "管理员已重置你的口令, 请使用临时口令登录并立即修改", refType: "user", refId: targetId }, { targetUserId: targetId, operatorId: actor.user_id });
+  await safeNotifyEvent("account.updated", { title: "口令已重置", body: "管理员已重置你的口令, 请使用临时口令登录并立即修改", refType: "user", refId: targetId, dedupeKey: String(Date.now()) }, { targetUserId: targetId, operatorId: actor.user_id });
   return { user, temporary_password: temporaryPassword };
 }
 
@@ -340,7 +341,7 @@ export async function revokeUserSessions(actor: User, targetId: string): Promise
     }, client);
   });
   const user = await reloadManagedUser(targetId);
-  await safeNotifyEvent("account.updated", { title: "登录状态已失效", body: "你的登录会话已被管理员清除, 请重新登录", refType: "user", refId: targetId }, { targetUserId: targetId, operatorId: actor.user_id });
+  await safeNotifyEvent("account.updated", { title: "登录状态已失效", body: "你的登录会话已被管理员清除, 请重新登录", refType: "user", refId: targetId, dedupeKey: String(Date.now()) }, { targetUserId: targetId, operatorId: actor.user_id });
   return { removed, user };
 }
 
@@ -453,27 +454,123 @@ export async function listAuditLogs(actor: User, query: AuditListQuery): Promise
   };
 }
 
+/* 工作台概览: 积压与趋势按时区 Asia/Shanghai 统计日, 最久等待以分钟表示, 无积压时为 null */
+export type AdminTrendPoint = { day: string; label: string; tasks: number; tickets: number };
+
+/* 处理人候选: 供工单转派选择, 只返回可处理的员工角色, 不暴露多余字段 */
+export type StaffCandidate = { user_id: string; display_name: string; role: Role };
+
+export async function listStaffCandidates(actor: User): Promise<StaffCandidate[]> {
+  requireAdminActor(actor);
+  const result = await getPool().query(
+    "SELECT user_id, display_name, role FROM users WHERE status = 'active' AND role <> 'user' ORDER BY role ASC, created_at ASC LIMIT 200",
+  );
+  return result.rows as StaffCandidate[];
+}
+
 export type AdminOverview = {
   role_label: string;
-  tasks: { pending_review: number; running: number; total?: number };
-  tickets: { open: number };
+  tasks: {
+    pending_review: number;
+    running: number;
+    total?: number;
+    created_7d: number;
+    completed_7d: number;
+    oldest_pending_minutes: number | null;
+  };
+  tickets: {
+    open: number;
+    pending_accept: number;
+    in_progress: number;
+    need_info: number;
+    oldest_open_minutes: number | null;
+    resolved_7d: number;
+    /* 各类型的累计与未结束数量, 供工作台判断治理压力 */
+    by_type: { type: TicketType; label: string; total: number; open: number }[];
+  };
+  reviews_7d: number;
+  trend: AdminTrendPoint[];
   users?: { total: number; active: number; disabled: number; staff: number };
   audit?: { total: number; last_24h: number };
 };
+
+/* 最近 7 个自然日(含当日)的日期键, 与 SQL 侧的时区保持一致 */
+function recentDays(count: number): { day: string; label: string }[] {
+  const formatter = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
+  const now = Date.now();
+  const days: { day: string; label: string }[] = [];
+  for (let offset = count - 1; offset >= 0; offset -= 1) {
+    const day = formatter.format(new Date(now - offset * 86400000));
+    days.push({ day, label: day.slice(5).replace("-", "/") });
+  }
+  return days;
+}
+
+function minutesSince(value: unknown): number | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(String(value));
+  if (!Number.isFinite(date.getTime())) return null;
+  return Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
+}
 
 /* 工作台统计: 只读聚合, 审核员仅得到其职责范围内的队列数量, 管理员与开发者得到账号与审计概况 */
 export async function loadAdminOverview(actor: User): Promise<AdminOverview> {
   requireAdminActorSafe(actor);
   const pool = getPool();
   const taskResult = await pool.query(
-    "SELECT count(*)::int AS total, count(*) FILTER (WHERE status = '待审核')::int AS pending_review, count(*) FILTER (WHERE status IN ('待接单', '已接单', '进行中', '待确认'))::int AS running FROM tasks",
+    "SELECT count(*)::int AS total,"
+    + " count(*) FILTER (WHERE status = '待审核')::int AS pending_review,"
+    + " count(*) FILTER (WHERE status IN ('待接单', '已接单', '进行中', '待确认'))::int AS running,"
+    + " count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS created_7d,"
+    + " count(*) FILTER (WHERE status = '已完成' AND updated_at > now() - interval '7 days')::int AS completed_7d,"
+    + " min(created_at) FILTER (WHERE status = '待审核') AS oldest_pending"
+    + " FROM tasks",
   );
-  const taskRow = (taskResult.rows[0] ?? {}) as { total?: number; pending_review?: number; running?: number };
-  const ticketResult = await pool.query("SELECT count(*)::int AS open FROM tickets WHERE status IN ('待受理', '处理中', '待补充')");
+  const taskRow = (taskResult.rows[0] ?? {}) as { total?: number; pending_review?: number; running?: number; created_7d?: number; completed_7d?: number; oldest_pending?: Date };
+  const ticketResult = await pool.query(
+    "SELECT count(*)::int AS open,"
+    + " count(*) FILTER (WHERE status = '待受理')::int AS pending_accept,"
+    + " count(*) FILTER (WHERE status = '处理中')::int AS in_progress,"
+    + " count(*) FILTER (WHERE status = '待补充')::int AS need_info,"
+    + " count(*) FILTER (WHERE status = '已解决' AND resolved_at > now() - interval '7 days')::int AS resolved_7d,"
+    + " min(created_at) FILTER (WHERE status IN ('待受理', '处理中', '待补充')) AS oldest_open"
+    + " FROM tickets",
+  );
+  const ticketRow = (ticketResult.rows[0] ?? {}) as { open?: number; pending_accept?: number; in_progress?: number; need_info?: number; resolved_7d?: number; oldest_open?: Date };
+  const days = recentDays(7);
+  const [ticketTypes, taskTrend, ticketTrend, reviewResult] = await Promise.all([
+    pool.query(
+      "SELECT type, count(*)::int AS total, count(*) FILTER (WHERE status IN ('待受理', '处理中', '待补充'))::int AS open FROM tickets GROUP BY type",
+    ),
+    pool.query("SELECT to_char((created_at AT TIME ZONE 'Asia/Shanghai')::date, 'YYYY-MM-DD') AS day, count(*)::int AS count FROM tasks WHERE created_at > now() - interval '8 days' GROUP BY 1"),
+    pool.query("SELECT to_char((created_at AT TIME ZONE 'Asia/Shanghai')::date, 'YYYY-MM-DD') AS day, count(*)::int AS count FROM tickets WHERE created_at > now() - interval '8 days' GROUP BY 1"),
+    pool.query("SELECT count(*)::int AS total FROM task_reviews WHERE created_at > now() - interval '7 days'"),
+  ]);
+  const taskByDay = new Map((taskTrend.rows as { day: string; count: number }[]).map(row => [row.day, Number(row.count)]));
+  const ticketByDay = new Map((ticketTrend.rows as { day: string; count: number }[]).map(row => [row.day, Number(row.count)]));
   const overview: AdminOverview = {
     role_label: ROLE_LABELS[actor.role],
-    tasks: { pending_review: Number(taskRow.pending_review ?? 0), running: Number(taskRow.running ?? 0) },
-    tickets: { open: Number((ticketResult.rows[0] as { open?: number } | undefined)?.open ?? 0) },
+    tasks: {
+      pending_review: Number(taskRow.pending_review ?? 0),
+      running: Number(taskRow.running ?? 0),
+      created_7d: Number(taskRow.created_7d ?? 0),
+      completed_7d: Number(taskRow.completed_7d ?? 0),
+      oldest_pending_minutes: minutesSince(taskRow.oldest_pending),
+    },
+    tickets: {
+      open: Number(ticketRow.open ?? 0),
+      pending_accept: Number(ticketRow.pending_accept ?? 0),
+      in_progress: Number(ticketRow.in_progress ?? 0),
+      need_info: Number(ticketRow.need_info ?? 0),
+      oldest_open_minutes: minutesSince(ticketRow.oldest_open),
+      resolved_7d: Number(ticketRow.resolved_7d ?? 0),
+      by_type: (ticketTypes.rows as { type: TicketType; total: number; open: number }[])
+        .filter(row => row.type in TICKET_TYPE_LABELS)
+        .map(row => ({ type: row.type, label: TICKET_TYPE_LABELS[row.type], total: Number(row.total) || 0, open: Number(row.open) || 0 }))
+        .sort((a, b) => b.open - a.open || b.total - a.total),
+    },
+    reviews_7d: Number((reviewResult.rows[0] as { total?: number } | undefined)?.total ?? 0),
+    trend: days.map(item => ({ ...item, tasks: taskByDay.get(item.day) ?? 0, tickets: ticketByDay.get(item.day) ?? 0 })),
   };
   if (actor.role === "admin" || actor.role === "developer") {
     overview.tasks.total = Number(taskRow.total ?? 0);

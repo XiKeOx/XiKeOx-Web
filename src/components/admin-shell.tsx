@@ -66,6 +66,7 @@ const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/tasks", label: "任务管理", icon: "box", roles: ADMIN_PLUS },
   { href: "/admin/audit", label: "审计日志", icon: "shield", roles: ADMIN_PLUS },
   { href: "/admin/logs", label: "分级日志", icon: "file", roles: REVIEWER_PLUS },
+  { href: "/messages", label: "员工会话", icon: "send", roles: REVIEWER_PLUS },
   { href: "/admin/system", label: "系统运维", icon: "info", roles: ["developer"] },
 ];
 

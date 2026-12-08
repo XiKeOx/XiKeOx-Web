@@ -51,7 +51,7 @@ function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTa
     <div className="admin-panel-head">
       <div>
         <h2>{task.title}</h2>
-        <p><span className="admin-id">{task.order_id}</span> · {task.order_type} · 发布者 {task.publisher_name}{task.publisher_verified ? "（已认证）" : "（未认证）"}</p>
+        <p><span className="admin-id">{task.order_id}</span> · {task.order_type} · 发布者 {task.publisher_name}{task.publisher_verified ? "（已认证）" : "（未认证）"}{task.publisher_review_count > 0 && task.publisher_rating !== null ? " · 信用 " + task.publisher_rating.toFixed(1) + "（" + task.publisher_review_count + " 条）" : " · 暂无评价"}</p>
       </div>
       <div className="admin-actions">
         <span className={"admin-badge " + (STATUS_TONES[task.status] || "muted")}>{task.status}</span>
