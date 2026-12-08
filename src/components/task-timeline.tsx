@@ -78,13 +78,14 @@ export function TaskTimeline({ orderId, version }: { orderId: string; version: s
     let alive = true;
     setLoading(true);
     setError("");
+    setDenied(false);
     fetch("/api/tasks/" + encodeURIComponent(orderId) + "/events", { credentials: "same-origin", cache: "no-store" })
       .then(async response => {
         /* 无权访问按空态处理, 不向参与方页面暴露错误 */
         if (response.status === 403 || response.status === 404) { if (alive) { setEvents([]); setError(""); setDenied(true); } return; }
         const payload = await response.json().catch(() => null) as { data?: TaskEvent[]; message?: string } | null;
         if (!response.ok || !Array.isArray(payload?.data)) throw new Error(payload && typeof payload.message === "string" ? payload.message : "无法载入处理记录");
-        if (alive) { setEvents(payload.data); setError(""); }
+        if (alive) { setEvents(payload.data); setError(""); setDenied(false); }
       })
       .catch(failure => { if (alive) setError(failure instanceof Error ? failure.message : "无法载入处理记录"); })
       .finally(() => { if (alive) setLoading(false); });

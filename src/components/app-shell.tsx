@@ -41,7 +41,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Link href={business ? "/tasks" : "/"} className="brand" aria-label="西科牛，回到任务大厅"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>校园里的顺路搭子</small></span></Link>
       {business && <><p className="nav-caption">校园互助</p><nav aria-label="主导航">{navigation.map(navItem)}{user && <Link href={"/profile/" + encodeURIComponent(user.user_id)} className={`nav-item ${active("/profile") ? "selected" : ""}`}><Icon name="person" />我的主页</Link>}{API_MODE === "api" && <><NotificationBadge className={`nav-item ${active("/notifications") ? "selected" : ""}`} label="通知" icon="info" href="/notifications" scope="notifications" /><NotificationBadge className={`nav-item ${active("/messages") ? "selected" : ""}`} label="私信" icon="send" href="/messages" scope="messages" /></>}</nav></>}
       {user && user.role !== "user" && <><p className="nav-caption">管理入口</p><nav aria-label="管理导航"><Link href="/admin" className={`nav-item ${pathname.startsWith("/admin") ? "selected" : ""}`}><Icon name="shield" />管理端</Link><NotificationBadge className="nav-item" label="通知" icon="info" href="/notifications" scope="all" /></nav></>}
-      {user && !business && user.role === "user" && <p className="help-content">当前账号为受限状态，只能提交申诉与查看本人信息。</p>}
+      {user && user.status !== "active" && <>
+        <p className="nav-caption">受限访问</p>
+        <nav aria-label="受限导航">
+          <Link href="/tickets" className={"nav-item " + (active("/tickets") ? "selected" : "")}><Icon name="file" />我的工单</Link>
+          {API_MODE === "api" && <NotificationBadge className="nav-item" label="通知" icon="info" href="/notifications" scope="all" />}
+          <Link href="/appeal" className={"nav-item " + (active("/appeal") ? "selected" : "")}><Icon name="shield" />账号申诉</Link>
+        </nav>
+        <p className="help-content">账号当前处于受限状态，只能提交申诉、查看本人工单与通知。</p>
+      </>}
       <div className="sidebar-note"><span className="note-icon"><Icon name="leaf" size={25} /></span><h2>小小顺路，大大方便。</h2><p>让校内的小事，<br />在彼此的帮助里轻松一点。</p><span className="note-line" /></div>
       <div className="sidebar-bottom"><button className="nav-item" type="button" aria-expanded={help} aria-controls="help-content" onClick={() => setHelp(!help)}><Icon name="help" />使用说明<Icon name="chevron" size={15} /></button>{help && <div id="help-content" className="help-content">任务发布后先由审核员审核，通过后进入任务大厅；接单的同学更新进度并提交送达照片，最后由发布者确认。仅限校内互助，费用线下当面结算。</div>}{API_MODE === "demo" && <ConfirmButton className="reset-button" onConfirm={reset} disabled={!!pending} confirmText="确认清除演示记录">重置演示</ConfirmButton>}<span className="sidebar-version">XiKeOx · 校园互助平台</span></div>
     </aside>

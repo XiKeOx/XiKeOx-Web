@@ -40,7 +40,9 @@ export async function POST(request: Request) {
       [userId],
     );
     const account = result.rows[0] as AccountRow | undefined;
-    if (!account || !(await verifyPassword(password, account.password_hash))) {
+    /* 不存在的学号不进入失败计数: 未认证请求无法占用限流容量, 也就无法把真实账号的封禁挤掉 */
+    if (!account) throw new ApiError(401, "学号或口令不正确");
+    if (!(await verifyPassword(password, account.password_hash))) {
       recordLoginFailure(userId);
       throw new ApiError(401, "学号或口令不正确");
     }

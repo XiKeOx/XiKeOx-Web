@@ -1789,7 +1789,7 @@ h1 {
     font-size: 11px;
   }
   .section-caption {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 @media(max-width:700px) {
@@ -2071,7 +2071,7 @@ h1 {
     font-size: 13px;
   }
   .section-caption {
-    font-size: 10px;
+    font-size: 11px;
   }
   .filter-row {
     gap: 3px;

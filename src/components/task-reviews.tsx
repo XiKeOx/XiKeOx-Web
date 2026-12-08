@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { API_MODE, formatDate, type Task } from "@/lib/tasks";
 import {
   REVIEW_COMMENT_MAX,
@@ -113,8 +113,11 @@ function ReviewForm({ orderId, onSubmitted }: FormProps) {
 export function TaskReviews({ task, participant }: { task: Task; participant: boolean }) {
   const visible = API_MODE === "api" && participant && task.status === "已完成";
   const [state, setState] = useState<State>({ loading: false, error: "", data: null });
+  const inflight = useRef(false);
   const load = useCallback(async () => {
-    if (!visible) return;
+    /* 定时与回到前台可能同时触发, 只允许一个请求在途 */
+    if (!visible || inflight.current) return;
+    inflight.current = true;
     setState(previous => ({ loading: true, error: "", data: previous.data }));
     try {
       const response = await fetch("/api/tasks/" + encodeURIComponent(task.order_id) + "/reviews", { credentials: "same-origin", cache: "no-store" });
@@ -128,6 +131,8 @@ export function TaskReviews({ task, participant }: { task: Task; participant: bo
       setState({ loading: false, error: "", data: payload.data });
     } catch (error) {
       setState({ loading: false, error: error instanceof Error ? error.message : "无法载入评价", data: null });
+    } finally {
+      inflight.current = false;
     }
   }, [visible, task.order_id]);
 
