@@ -61,6 +61,9 @@ pnpm exec tsc --noEmit
 
 - 业务能力仅普通用户与开发者持有; 审核员与管理员不能发布求助或接单
 - 注册只能生成普通用户; 其他账号由开发者创建, 使用临时口令并强制首次改密
+- 开发者凭证只来自 `src/lib/server/developer.config.ts`, 通过 `/developer/login` 独立登录; 普通学号登录拒绝开发者角色
+- 数据库只为开发者保留一条不可登录的技术身份行, 用于外键, 通知, 审核留痕与会话; 账号列表不展示该身份
+- 开发者口令只能通过后端配置与 `pwd.html` 重新生成密文, 前端不提供任何改密入口
 - 管理员只能在普通用户与审核员之间调整角色, 不能操作本人、管理员与开发者账号
 - 停用账号仍可登录, 但只获得受限会话, 仅能提交申诉与查看本人工单和通知
 
@@ -71,6 +74,7 @@ pnpm exec tsc --noEmit
 |:---:|:---:|
 | 页面 | 路径 |
 | 登录 / 注册 / 改密 / 申诉 | `/login` `/register` `/password` `/appeal` |
+| 开发者登录 | `/developer/login` |
 | 个人设置 | `/settings` |
 | 任务大厅 / 发布 / 我的任务 / 详情 / 修改 | `/tasks` `/tasks/new` `/my-tasks` `/tasks/[id]` `/tasks/[id]/edit` |
 | 个人主页 | `/profile/[id]` |
@@ -149,6 +153,10 @@ pnpm exec tsc --noEmit
 | `lib/server/rate-limit.ts` | 登录失败限流 |
 | `lib/server/users-service.ts` | 账号治理与审计检索 |
 | `lib/server/mailer.ts` | SMTP 邮件发送与署名 |
+| `lib/server/password.config.ts` | 普通用户口令的系统固定盐 |
+| `lib/server/developer.config.ts` | 开发者用户名, 专属盐, 注册时间与口令密文 |
+| `lib/server/developer-auth.ts` | 开发者凭证校验 |
+| `lib/server/developer-seed.ts` | 开发者技术身份引导 |
 | `lib/server/email-verification.ts` | 邮箱验证码签发, 限频, 校验与消费 |
 | `lib/server/notification-service.ts`, `message-service.ts` | 通知与私信 |
 | `lib/server/logging/` | 分级日志, 落盘轮转与访问日志 |
@@ -201,7 +209,6 @@ pnpm exec tsc --noEmit
 | 变量 | 说明 |
 | `HOST` `PORT` | 应用监听地址与端口, 由 `scripts/serve.mjs` 读取, dev 与 start 共用; 默认 `127.0.0.1:25011` |
 | `PGPORT` `PGDATA_DIR` | 数据库端口与数据目录 |
-| `XIKEOX_DEVELOPER_BOOTSTRAP` | 首位开发者引导, 格式 `学号:口令[:昵称]`, 仅在账号不存在时创建 |
 | `LOG_LEVEL` `LOG_DIR` `LOG_MAX_BYTES` `LOG_RETENTION_DAYS` `LOG_MAX_FILES` `LOG_RING_SIZE` `LOG_ACCESS` | 日志级别, 目录, 轮转与保留 |
 | `COOKIE_INSECURE` | 设为 `1` 时本地 http 调试可关闭 Cookie 的 secure 标记 |
 | `EMAIL_VERIFICATION_ENABLED` | 邮箱验证开关; 键或值缺失时按 false, 仅 true/1 启用; 关闭后注册免邮箱与验证码, 更换邮箱只需当前口令 |
@@ -256,7 +263,7 @@ pnpm build
 接口冒烟在应用启动后于 src/ 下执行, 提供开发者账号可跑完整检查, 会写入带 `smoke` 前缀的测试记录:
 
 ```bash
-SMOKE_DEV_USER=<开发者学号> SMOKE_DEV_PASSWORD=<口令> node ../scripts/smoke-api.mjs
+SMOKE_DEV_USER=dev SMOKE_DEV_PASSWORD=<开发者口令> node ../scripts/smoke-api.mjs
 ```
 
 页面支持桌面及手机, 保留键盘焦点, 表单错误关联与减少动态效果设置, 按项目规范隐藏滚动条, 仍可正常滚动。

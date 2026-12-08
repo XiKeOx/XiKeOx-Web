@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import type { PoolClient } from "pg";
 import { getPool, withClient } from "./db";
 import { ApiError } from "./api";
-import { hashPassword, verifyPassword } from "./auth";
+import { hashSecret, verifySecret } from "./auth";
 import { isEmail, normalizeEmail, sendVerificationCode } from "./mailer";
 
 /* 邮箱验证码: 注册与邮箱变更共用一套一次性验证码。
@@ -65,7 +65,7 @@ export async function issueEmailCode(input: { email: unknown; purpose: VerifyPur
   const now = Date.now();
   checkGlobalQuota(now);
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  const codeHash = await hashPassword(code);
+  const codeHash = await hashSecret(code);
   const expiresAt = new Date(now + CODE_TTL_MS);
   let verificationId: string | null = null;
   try {
@@ -141,7 +141,7 @@ export async function verifyEmailCode(input: { email: unknown; purpose: VerifyPu
         await client.query("COMMIT");
         return new ApiError(400, "验证码尝试次数过多，请重新获取");
       }
-      const matched = await verifyPassword(code, row.code_hash);
+      const matched = await verifySecret(code, row.code_hash);
       if (!matched) {
         await client.query("UPDATE email_verifications SET attempts = attempts + 1 WHERE verification_id = $1", [row.verification_id]);
         await client.query("COMMIT");

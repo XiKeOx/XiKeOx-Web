@@ -9,8 +9,7 @@ import { useTasks } from "./task-provider";
 import { Icon, type IconName } from "./icons";
 import NotificationBadge from "./notification-badge";
 
-/* 用户端导航: 仅普通用户与开发者可见, 审核员与管理员由布局拦截后不渲染这些入口。
-   演示模式没有服务端数据, 工单, 通知与私信入口不渲染, 避免进入无法使用的页面。 */
+/* 用户端导航: 仅普通用户与开发者可见, 审核员与管理员由布局拦截后不渲染这些入口。作者: XiKeOx */
 const businessNavigation: { href: string; label: string; icon: IconName }[] = [
   { href: "/tasks", label: "任务大厅", icon: "grid" },
   { href: "/tasks/new", label: "发布任务", icon: "plus" },
@@ -25,6 +24,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [help, setHelp] = useState(false);
   const business = !!user && user.status === "active" && canUseBusiness(user.role);
   const roleLabel = user ? ROLE_LABELS[user.role] : "尚未登录";
+  /* 开发者账号资料由后端配置维护, 不展示个人设置入口 */
+  const navigation = businessNavigation.filter(item => user?.role !== "developer" || item.href !== "/settings");
   function active(href: string) {
     if (href === "/tasks") return pathname === "/tasks" || (pathname.startsWith("/tasks/") && pathname !== "/tasks/new" && !pathname.endsWith("/edit"));
     /* 被驳回任务在 /tasks/[id]/edit 修改, 归入我的任务 */
@@ -37,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <a className="skip-link" href="#main-content">跳到主要内容</a>
     <aside className="sidebar">
       <Link href={business ? "/tasks" : "/"} className="brand" aria-label="西科牛，回到任务大厅"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>校园里的顺路搭子</small></span></Link>
-      {business && <><p className="nav-caption">校园互助</p><nav aria-label="主导航">{businessNavigation.map(navItem)}{user && <Link href={"/profile/" + encodeURIComponent(user.user_id)} className={`nav-item ${active("/profile") ? "selected" : ""}`}><Icon name="person" />我的主页</Link>}<NotificationBadge className={`nav-item ${active("/notifications") ? "selected" : ""}`} label="通知" icon="info" href="/notifications" scope="notifications" /><NotificationBadge className={`nav-item ${active("/messages") ? "selected" : ""}`} label="私信" icon="send" href="/messages" scope="messages" /></nav></>}
+      {business && <><p className="nav-caption">校园互助</p><nav aria-label="主导航">{navigation.map(navItem)}{user && <Link href={"/profile/" + encodeURIComponent(user.user_id)} className={`nav-item ${active("/profile") ? "selected" : ""}`}><Icon name="person" />我的主页</Link>}<NotificationBadge className={`nav-item ${active("/notifications") ? "selected" : ""}`} label="通知" icon="info" href="/notifications" scope="notifications" /><NotificationBadge className={`nav-item ${active("/messages") ? "selected" : ""}`} label="私信" icon="send" href="/messages" scope="messages" /></nav></>}
       {user && user.role !== "user" && <><p className="nav-caption">管理入口</p><nav aria-label="管理导航"><Link href="/admin" className={`nav-item ${pathname.startsWith("/admin") ? "selected" : ""}`}><Icon name="shield" />管理端</Link><NotificationBadge className="nav-item" label="通知" icon="info" href="/notifications" scope="all" /></nav></>}
       {user && user.status !== "active" && <>
         <p className="nav-caption">受限访问</p>

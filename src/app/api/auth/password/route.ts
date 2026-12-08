@@ -24,6 +24,7 @@ function returnTarget(raw: unknown, role: Role): string {
 export async function POST(request: Request) {
   return serve(async () => {
     const user = await requireUser();
+    if (user.role === "developer") throw new ApiError(403, "开发者账号口令只能通过后端配置修改");
     const body = await readJson<PasswordBody>(request);
     const currentPassword = body.current_password || "";
     const newPassword = body.new_password || "";
@@ -32,12 +33,13 @@ export async function POST(request: Request) {
       throw new ApiError(400, "新口令长度须在" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位之间");
     }
     if (currentPassword === newPassword) throw new ApiError(400, "新口令不能与当前口令相同");
-    const stored = await getPool().query("SELECT password_hash FROM users WHERE user_id = $1", [user.user_id]);
+    const stored = await getPool().query("SELECT password_hash, created_at FROM users WHERE user_id = $1", [user.user_id]);
     const storedHash = stored.rows[0]?.password_hash;
-    if (typeof storedHash !== "string" || !(await verifyPassword(currentPassword, storedHash))) {
+    const createdAt = stored.rows[0]?.created_at;
+    if (typeof storedHash !== "string" || !(await verifyPassword(currentPassword, storedHash, createdAt))) {
       throw new ApiError(400, "当前口令不正确");
     }
-    const passwordHash = await hashPassword(newPassword);
+    const passwordHash = await hashPassword(newPassword, createdAt);
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value || "";
     await withClient(async client => {
       await client.query("BEGIN");

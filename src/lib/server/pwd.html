@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>密码密文生成</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f5f7; color: #1f2328; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { width: min(520px, calc(100vw - 32px)); background: #fff; border: 1px solid #d8dbe0; border-radius: 12px; padding: 26px 28px; box-shadow: 0 12px 30px rgba(31, 35, 40, 0.08); }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  p.hint { margin: 0 0 18px; color: #5b6573; font-size: 13px; }
+  label { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
+  input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #c9ced6; border-radius: 8px; font: inherit; }
+  input:focus { outline: 2px solid #9db7e8; border-color: #6f8fca; }
+  button { margin-top: 18px; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: #1f5fd1; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { background: #1a51b4; }
+  #output { margin-top: 16px; min-height: 44px; padding: 10px; border: 1px dashed #c9ced6; border-radius: 8px; background: #fafbfc; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; word-break: break-all; }
+  footer { margin-top: 18px; color: #7a8493; font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>密码密文生成</h1>
+  <p class="hint">填写系统盐值、注册时间与密码，生成 SHA-512 密文。</p>
+  <form id="form">
+    <label for="salt">系统盐值</label>
+    <input id="salt" autocomplete="off" spellcheck="false" required>
+    <label for="created">注册时间</label>
+    <input id="created" placeholder="2026-12-09T00:00:00Z" autocomplete="off" spellcheck="false" required>
+    <label for="password">密码明文</label>
+    <input id="password" type="password" autocomplete="off" required>
+    <button type="submit">生成密文</button>
+  </form>
+  <div id="output" role="status" aria-live="polite">等待生成</div>
+  <footer>作者: XiKeOx</footer>
+</main>
+<script>
+  const form = document.getElementById("form");
+  const output = document.getElementById("output");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const salt = document.getElementById("salt").value.trim();
+    const created = document.getElementById("created").value.trim();
+    const password = document.getElementById("password").value;
+    if (!salt || !created || !password) { output.textContent = "请填写完整"; return; }
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(created)) { output.textContent = "注册时间须为秒级 UTC, 例如 2026-12-09T00:00:00Z"; return; }
+    try {
+      const bytes = new TextEncoder().encode(salt + created + password);
+      const digest = await crypto.subtle.digest("SHA-512", bytes);
+      output.textContent = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+    } catch {
+      output.textContent = "当前浏览器不支持 SHA-512";
+    }
+  });
+</script>
+</body>
+</html>

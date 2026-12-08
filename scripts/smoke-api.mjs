@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 接口冒烟脚本: 用真实接口跑一遍任务闭环, 互评, 工单与通知, 用于本地改动后的回归。
    需要已启动的应用与一个开发者账号; 会写入带 smoke 前缀的测试账号与任务, 不回滚。
-   用法: SMOKE_DEV_USER=<学号> SMOKE_DEV_PASSWORD=<口令> node scripts/smoke-api.mjs
+   用法: SMOKE_DEV_USER=dev SMOKE_DEV_PASSWORD=<开发者口令> node scripts/smoke-api.mjs
    可选: SMOKE_BASE 指定服务地址, 默认 http://127.0.0.1:25011
    作者: XiKeOx */
 
@@ -43,7 +43,10 @@ async function call(who, path, options = {}) {
 }
 
 async function login(who, userId, password) {
-  const response = await call(who, "/api/auth/login", { method: "POST", json: { user_id: userId, password } });
+  /* 开发者使用独立入口, 普通账号使用学号登录 */
+  const response = userId === "dev"
+    ? await call(who, "/api/developer/login", { method: "POST", json: { username: userId, password } })
+    : await call(who, "/api/auth/login", { method: "POST", json: { user_id: userId, password } });
   return { response, ok: response.status === 200 };
 }
 

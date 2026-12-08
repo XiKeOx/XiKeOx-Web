@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "修改口令", description: "修改�
 export default async function PasswordPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const user = await currentUser();
   if (!user) redirect("/login");
+  if (user.role === "developer") redirect("/admin");
   const params = await searchParams;
   const nextPath = typeof params.next === "string" ? params.next : "";
   return <PasswordForm displayName={user.display_name} forced={user.must_change_password} nextPath={nextPath} />;

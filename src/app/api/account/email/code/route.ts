@@ -8,6 +8,7 @@ import { isEmail, normalizeEmail } from "@/lib/server/mailer";
 export async function POST(request: Request) {
   return serve(async () => {
     const user = await requireActiveUser();
+    if (user.role === "developer") throw new ApiError(403, "开发者账号资料由后端配置维护");
     if (!emailVerificationEnabled()) throw new ApiError(403, "邮箱验证已关闭, 更换邮箱只需当前口令");
     const body = await readJson<{ email?: unknown }>(request);
     const email = normalizeEmail(body.email);

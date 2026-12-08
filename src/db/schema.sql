@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
   status               user_status_enum NOT NULL DEFAULT 'active',
   verified             BOOLEAN      NOT NULL DEFAULT TRUE,
   must_change_password BOOLEAN      NOT NULL DEFAULT FALSE,
-  created_at           TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  created_at           TIMESTAMPTZ(0) NOT NULL DEFAULT now(),
   updated_at           TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email_lower ON users (lower(email)) WHERE email IS NOT NULL;

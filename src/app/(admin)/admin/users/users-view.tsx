@@ -218,7 +218,7 @@ export function UsersView({ actor }: { actor: User }) {
                   <ConfirmButton className="button compact secondary" confirmText="确认禁用" disabled={!allowed || !!busy} onConfirm={() => void toggleStatus(row)}>{row.status === "active" ? "禁用" : "启用"}</ConfirmButton>
                   <ConfirmButton className="button compact secondary" confirmText="确认重置口令" disabled={!allowed || !!busy} onConfirm={() => void resetPassword(row)}>重置口令</ConfirmButton>
                   <ConfirmButton className="button compact secondary" confirmText="确认强制下线" disabled={!allowed || !!busy} onConfirm={() => void revokeSessions(row)}>强制下线</ConfirmButton>
-                  {!allowed && <span className="admin-sub">{row.user_id === actor.user_id ? "本人账号" : row.role === "developer" ? "仅运维通道" : "仅开发者可操作"}</span>}
+                  {!allowed && <span className="admin-sub">{row.user_id === actor.user_id ? "本人账号" : row.role === "developer" ? "仅后端配置" : "仅开发者可操作"}</span>}
                 </div></td>
               </tr>;
             })}

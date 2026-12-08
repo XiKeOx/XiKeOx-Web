@@ -161,7 +161,7 @@ function assertCanManageAccount(actor: User, target: { user_id: string; role: Ro
     throw new ApiError(403, "管理员只能管理普通用户与审核员");
   }
   if (actor.role === "developer" && target.role === "developer") {
-    throw new ApiError(403, "开发者账号只能通过运维通道维护");
+    throw new ApiError(403, "开发者账号只能由后端配置维护");
   }
 }
 
@@ -180,7 +180,8 @@ export async function listUsers(actor: User, query: UserListQuery): Promise<User
   requireAdminActor(actor);
   const page = parsePage(query.page, 1);
   const pageSize = parsePage(query.pageSize, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-  const conditions: string[] = [];
+  /* 开发者身份由配置文件维护, 不在账号管理列表中展示或管理 */
+  const conditions: string[] = ["u.role <> 'developer'"];
   const values: unknown[] = [];
   const keyword = (query.keyword || "").trim();
   if (keyword) {
@@ -227,12 +228,13 @@ export async function createUserAccount(actor: User, input: CreateUserInput): Pr
   if (!displayName || displayName.length > MAX_DISPLAY_NAME) throw new ApiError(400, "昵称须为1到20字");
   if (!isRole(role) || !CREATABLE_ROLES.includes(role)) throw new ApiError(400, "账号角色只能是普通用户, 审核员或管理员");
   const temporaryPassword = generateTemporaryPassword();
-  const passwordHash = await hashPassword(temporaryPassword);
+  const createdAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+  const passwordHash = await hashPassword(temporaryPassword, createdAt);
   await runInTransaction(async client => {
     try {
       await client.query(
-        "INSERT INTO users (user_id, display_name, password_hash, role, must_change_password) VALUES ($1, $2, $3, $4, TRUE)",
-        [userId, displayName, passwordHash, role],
+        "INSERT INTO users (user_id, display_name, password_hash, role, must_change_password, created_at) VALUES ($1, $2, $3, $4, TRUE, $5)",
+        [userId, displayName, passwordHash, role, createdAt],
       );
     } catch (error) {
       if ((error as { code?: string }).code === "23505") throw new ApiError(409, "该学号已存在, 请换一个学号");
@@ -300,10 +302,11 @@ export async function updateUserAccount(actor: User, targetId: string, input: Up
 export async function resetUserPassword(actor: User, targetId: string): Promise<TemporaryCredential> {
   requireAdminActor(actor);
   const temporaryPassword = generateTemporaryPassword();
-  const passwordHash = await hashPassword(temporaryPassword);
+  let passwordHash = "";
   await runInTransaction(async client => {
     const target = await lockAccount(client, targetId);
     assertCanManageAccount(actor, target);
+    passwordHash = await hashPassword(temporaryPassword, target.created_at);
     await client.query(
       "UPDATE users SET password_hash = $2, must_change_password = TRUE, updated_at = now() WHERE user_id = $1",
       [targetId, passwordHash],

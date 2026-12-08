@@ -31,15 +31,16 @@ export async function POST(request: Request) {
     const taken = await withClient(client => client.query("SELECT 1 FROM users WHERE user_id = $1", [userId]));
     if (taken.rowCount) throw new ApiError(409, "该学号已注册");
     if (verificationRequired) await verifyEmailCode({ email, purpose: "register", code });
-    const passwordHash = await hashPassword(password);
+    const createdAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+    const passwordHash = await hashPassword(password, createdAt);
     const token = newSessionToken();
     const expiresAt = newSessionExpiry();
     await withClient(async client => {
       await client.query("BEGIN");
       try {
         await client.query(
-          "INSERT INTO users (user_id, display_name, email, password_hash, role) VALUES ($1, $2, $3, $4, 'user')",
-          [userId, displayName, email || null, passwordHash],
+          "INSERT INTO users (user_id, display_name, email, password_hash, role, created_at) VALUES ($1, $2, $3, $4, 'user', $5)",
+          [userId, displayName, email || null, passwordHash, createdAt],
         );
         await insertSessionRow(token, userId, expiresAt, client);
         await client.query("COMMIT");

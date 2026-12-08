@@ -23,7 +23,7 @@
 ### 职责
 
 - 只通过 HTTP 接口操作, 不直接连接数据库, 不读写项目文件
-- 需要应用已经启动, 并且准备一个开发者账号用于创建测试账号
+- 需要应用已经启动, 并且准备开发者配置中的账号用于创建测试账号
 - 会写入带 `smoke` 前缀的测试账号, 任务, 评价与工单, 脚本不提供清理接口, 测试记录保留在本地数据库
 
 ### 参数
@@ -31,13 +31,13 @@
 | 变量 | 必填 | 默认值 | 说明 |
 |:---:|:---:|:---:|:---:|
 | `SMOKE_BASE` | 否 | `http://127.0.0.1:25011` | 目标服务地址 |
-| `SMOKE_DEV_USER` | 否 | 无 | 开发者学号; 缺省时只跑无需登录的检查 |
+| `SMOKE_DEV_USER` | 否 | 无 | 开发者用户名, 固定为 dev; 缺省时只跑无需登录的检查 |
 | `SMOKE_DEV_PASSWORD` | 否 | 无 | 开发者口令 |
 
 ### 使用示例
 
 ```bash
-SMOKE_DEV_USER=20230001 SMOKE_DEV_PASSWORD=你的口令 node scripts/smoke-api.mjs
+SMOKE_DEV_USER=dev SMOKE_DEV_PASSWORD=开发者口令 node scripts/smoke-api.mjs
 ```
 
 ```bash

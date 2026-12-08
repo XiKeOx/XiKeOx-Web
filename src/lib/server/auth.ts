@@ -1,4 +1,4 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { QueryResultRow } from "pg";
 import { cookies } from "next/headers";
@@ -7,6 +7,7 @@ import { ApiError } from "./api";
 import { SESSION_COOKIE_NAME, SESSION_TTL_MS } from "./config";
 import type { AccountStatus, Role } from "../roles";
 import type { User } from "../tasks";
+import { PASSWORD_SYSTEM_SALT } from "./password.config";
 
 /* 服务层认证: 口令派生,会话签发与校验,全部在服务端完成,不依赖前端身份提示。作者: XiKeOx */
 
@@ -16,17 +17,48 @@ const scrypt = promisify(scryptCallback) as (
   keylen: number,
 ) => Promise<Buffer>;
 
-/* 口令摘要格式: s1$盐hex$派生hex,scrypt 派生 64 字节 */
-export async function hashPassword(password: string): Promise<string> {
+/* 注册时间统一格式化为秒级 ISO UTC 字符串, 数据库与配置文件都不保留毫秒 */
+export function passwordDateText(value: Date | string): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) throw new Error("口令时间无效");
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/* 口令摘要: SHA-512(系统固定盐 + 注册时间 + 口令明文), 输出小写十六进制 */
+export function passwordDigest(password: string, salt: string, dateText: string): string {
+  return createHash("sha512").update(salt + dateText + password, "utf8").digest("hex");
+}
+
+/* 新口令格式: s2$摘要hex; 旧 s1$ 为 scrypt 随机盐摘要, 登录成功后自动升级 */
+export async function hashPassword(password: string, createdAt: Date | string = new Date()): Promise<string> {
+  return "s2$" + passwordDigest(password, PASSWORD_SYSTEM_SALT, passwordDateText(createdAt));
+}
+
+export async function verifyPassword(password: string, stored: string, createdAt?: Date | string): Promise<boolean> {
+  if (stored.startsWith("s2$")) {
+    if (!createdAt) return false;
+    const expected = Buffer.from(stored.slice(3), "hex");
+    const actual = Buffer.from(passwordDigest(password, PASSWORD_SYSTEM_SALT, passwordDateText(createdAt)), "hex");
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+  }
+  return verifySecret(password, stored);
+}
+
+export function isLegacyPasswordHash(stored: string): boolean {
+  return stored.startsWith("s1$");
+}
+
+/* 一次性验证码与旧口令共用 scrypt 摘要: s1$盐hex$派生hex */
+export async function hashSecret(secret: string): Promise<string> {
   const salt = randomBytes(16);
-  const derived = await scrypt(password, salt, 64);
+  const derived = await scrypt(secret, salt, 64);
   return "s1$" + salt.toString("hex") + "$" + derived.toString("hex");
 }
 
-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+export async function verifySecret(secret: string, stored: string): Promise<boolean> {
   const [version, saltHex, hashHex] = stored.split("$");
   if (version !== "s1" || !saltHex || !hashHex) return false;
-  const derived = await scrypt(password, Buffer.from(saltHex, "hex"), 64);
+  const derived = await scrypt(secret, Buffer.from(saltHex, "hex"), 64);
   const expected = Buffer.from(hashHex, "hex");
   return derived.length === expected.length && timingSafeEqual(derived, expected);
 }
