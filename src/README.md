@@ -204,6 +204,7 @@ pnpm exec tsc --noEmit
 | `XIKEOX_DEVELOPER_BOOTSTRAP` | 首位开发者引导, 格式 `学号:口令[:昵称]`, 仅在账号不存在时创建 |
 | `LOG_LEVEL` `LOG_DIR` `LOG_MAX_BYTES` `LOG_RETENTION_DAYS` `LOG_MAX_FILES` `LOG_RING_SIZE` `LOG_ACCESS` | 日志级别, 目录, 轮转与保留 |
 | `COOKIE_INSECURE` | 设为 `1` 时本地 http 调试可关闭 Cookie 的 secure 标记 |
+| `EMAIL_VERIFICATION_ENABLED` | 邮箱验证开关; 键或值缺失时按 false, 仅 true/1 启用; 关闭后注册免邮箱与验证码, 更换邮箱只需当前口令 |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_SECURE` | 邮件服务器地址, 端口与是否隐式 TLS; 默认 465 与 true |
 | `SMTP_USER` `SMTP_PASSWORD` `SMTP_FROM` | 发件账号, 口令与发件地址; 未配置时验证码接口返回 502 |
 
@@ -236,6 +237,8 @@ src/
 - 演示入口独立于正式站点, 只覆盖任务发布与接取, 保留普通用户双身份; 不覆盖审核, 工单, 通知, 私信与互评
 - 认证申请工单默认关闭, 需要在系统运维页开启
 - 注册与邮箱变更依赖外部 SMTP; 未提供通过邮箱找回口令的流程
+- 邮件只用于验证码, 不发送任务, 工单或通知类的订阅邮件
+- 关闭邮箱验证后, 注册与更换邮箱不再校验邮件, 但邮箱字段与唯一性仍然保留
 - 日志面板不展示业务审计表, 两者职责分离
 
 ## 技术栈

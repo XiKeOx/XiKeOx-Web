@@ -12,7 +12,7 @@ import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-f
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function RegisterForm() {
+export function RegisterForm({ emailVerificationEnabled = true }: { emailVerificationEnabled?: boolean }) {
   const router = useRouter();
   const [userId, setUserId] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -58,8 +58,10 @@ export function RegisterForm() {
     const found: typeof errors = {};
     if (!USER_ID_PATTERN.test(userId.trim())) found.user_id = "学号须为4到32位字母、数字、下划线或连字符";
     if (!displayName.trim() || displayName.trim().length > DISPLAY_NAME_MAX_LENGTH) found.display_name = "昵称须为1到20字";
-    if (!EMAIL_PATTERN.test(target)) found.email = "请填写有效的邮箱地址";
-    if (!/^\d{6}$/.test(code.trim())) found.code = "请填写 6 位邮箱验证码";
+    if (emailVerificationEnabled) {
+      if (!EMAIL_PATTERN.test(target)) found.email = "请填写有效的邮箱地址";
+      if (!/^\d{6}$/.test(code.trim())) found.code = "请填写 6 位邮箱验证码";
+    }
     if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) found.password = "口令长度须在" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位之间";
     else if (confirmed !== password) found.confirmed = "两次输入的口令不一致";
     setErrors(found);
@@ -67,7 +69,12 @@ export function RegisterForm() {
     if (Object.keys(found).length) return;
     setPending(true);
     try {
-      await register({ user_id: userId.trim(), display_name: displayName.trim(), email: target, code: code.trim(), password });
+      await register({
+        user_id: userId.trim(),
+        display_name: displayName.trim(),
+        password,
+        ...(emailVerificationEnabled ? { email: target, code: code.trim() } : {}),
+      });
       router.replace("/tasks");
       router.refresh();
     } catch (error) {
@@ -77,7 +84,7 @@ export function RegisterForm() {
   }
 
   return <>
-    <PageHeading eyebrow="SIGN UP" title="注册西科牛" description="用学号与校内邮箱创建账号，完成后即可发布求助与接单。" />
+    <PageHeading eyebrow="SIGN UP" title="注册西科牛" description={emailVerificationEnabled ? "用学号与校内邮箱创建账号，完成后即可发布求助与接单。" : "用学号创建账号，完成后即可发布求助与接单。"} />
     <div className="form-layout">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>
@@ -85,10 +92,10 @@ export function RegisterForm() {
           <AuthFieldGroup>
             <AuthTextField id="register-user-id" label="学号" name="user_id" autoComplete="username" placeholder="例如 20230001" value={userId} onChange={event => { setUserId(event.target.value); setErrors(previous => ({ ...previous, user_id: undefined })); }} error={errors.user_id} hint="4到32位字母、数字、下划线或连字符，注册后不可修改" />
             <AuthTextField id="register-display-name" label="昵称" name="display_name" autoComplete="nickname" placeholder="展示给其他同学的名字" maxLength={DISPLAY_NAME_MAX_LENGTH} value={displayName} onChange={event => { setDisplayName(event.target.value); setErrors(previous => ({ ...previous, display_name: undefined })); }} error={errors.display_name} hint="1到20字，请勿填写联系方式" />
-            <AuthTextField id="register-email" label="邮箱" name="email" type="email" autoComplete="email" inputMode="email" placeholder="用于注册验证与安全通知" value={email} onChange={event => { setEmail(event.target.value); setErrors(previous => ({ ...previous, email: undefined })); }} error={errors.email} hint="邮箱只用于验证与账号安全，不在任务中公开" />
+            {emailVerificationEnabled && <AuthTextField id="register-email" label="邮箱" name="email" type="email" autoComplete="email" inputMode="email" placeholder="用于注册验证与安全通知" value={email} onChange={event => { setEmail(event.target.value); setErrors(previous => ({ ...previous, email: undefined })); }} error={errors.email} hint="邮箱只用于验证与账号安全，不在任务中公开" />}
           </AuthFieldGroup>
         </fieldset>
-        <fieldset disabled={pending}>
+        {emailVerificationEnabled && <fieldset disabled={pending}>
           <legend>02 / 邮箱验证</legend>
           <AuthFieldGroup>
             <div className="field">
@@ -102,9 +109,9 @@ export function RegisterForm() {
               {codeNotice && <span className={codeNotice.startsWith("验证码已发送") ? "form-caption" : "field-error"} role="status">{codeNotice}</span>}
             </div>
           </AuthFieldGroup>
-        </fieldset>
+        </fieldset>}
         <fieldset disabled={pending}>
-          <legend>03 / 登录口令</legend>
+          <legend>{emailVerificationEnabled ? "03" : "02"} / 登录口令</legend>
           <AuthFieldGroup>
             <AuthTextField id="register-password" label="口令" name="password" type="password" autoComplete="new-password" placeholder={"至少" + PASSWORD_MIN_LENGTH + "位"} maxLength={PASSWORD_MAX_LENGTH} value={password} onChange={event => { setPassword(event.target.value); setErrors(previous => ({ ...previous, password: undefined })); }} error={errors.password} hint={"长度" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位，请勿与他人共用"} />
             <AuthTextField id="register-confirmed" label="确认口令" name="confirmed" type="password" autoComplete="new-password" placeholder="再次输入口令" maxLength={PASSWORD_MAX_LENGTH} value={confirmed} onChange={event => { setConfirmed(event.target.value); setErrors(previous => ({ ...previous, confirmed: undefined })); }} error={errors.confirmed} hint="两次输入须保持一致" />
@@ -122,12 +129,17 @@ export function RegisterForm() {
           <Icon name="person" size={28} />
           <h2>注册后，<br />你只是普通用户。</h2>
           <p>普通用户可以发布求助、接单、跟进任务与提交工单，没有任何管理端权限。</p>
-          <ul><li>自助注册不提供审核员、管理员与开发者角色</li><li>学号即登录账号，请妥善保管</li><li>邮箱用于验证与安全通知，不会公开展示</li><li>跑腿费线下当面结算</li></ul>
+          <ul><li>自助注册不提供审核员、管理员与开发者角色</li><li>学号即登录账号，请妥善保管</li>{emailVerificationEnabled ? <li>邮箱用于验证与安全通知，不会公开展示</li> : <li>可在个人设置中绑定邮箱</li>}<li>跑腿费线下当面结算</li></ul>
         </div>
         <div className="safety-note">
           <Icon name="info" />
-          <h3>邮箱验证</h3>
-          <p>验证码只发送到你填写的邮箱，10 分钟内有效且只能使用一次；请勿把验证码转发给他人。</p>
+          {emailVerificationEnabled ? <>
+            <h3>邮箱验证</h3>
+            <p>验证码只发送到你填写的邮箱，10 分钟内有效且只能使用一次；请勿把验证码转发给他人。</p>
+          </> : <>
+            <h3>邮箱验证已关闭</h3>
+            <p>当前注册不需要邮箱与验证码，注册后可在个人设置中用口令绑定邮箱。</p>
+          </>}
           <span>请勿在昵称或任务说明中填写手机号、取件码等隐私信息。</span>
         </div>
       </aside>

@@ -5,7 +5,7 @@ import { withClient } from "@/lib/server/db";
 import { verifyPassword } from "@/lib/server/auth";
 import { writeAudit } from "@/lib/server/audit";
 import { SESSION_COOKIE_NAME } from "@/lib/server/config";
-import { currentEmail, emailInUse, verifyEmailCode } from "@/lib/server/email-verification";
+import { currentEmail, emailInUse, emailVerificationEnabled, verifyEmailCode } from "@/lib/server/email-verification";
 import { isEmail, normalizeEmail } from "@/lib/server/mailer";
 import { safeNotifyEvent } from "@/lib/server/notify-events";
 
@@ -25,6 +25,7 @@ export async function PATCH(request: Request) {
     const email = normalizeEmail(body.email);
     const code = body.code;
     const password = typeof body.password === "string" ? body.password : "";
+    const verificationRequired = emailVerificationEnabled();
     if (!isEmail(email)) throw new ApiError(400, "请填写有效的邮箱地址");
     if (!password) throw new ApiError(400, "请输入当前口令");
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value || "";
@@ -36,7 +37,7 @@ export async function PATCH(request: Request) {
     if (current.email && normalizeEmail(current.email) === email) throw new ApiError(400, "新邮箱与当前邮箱相同");
     if (await emailInUse(email, user.user_id)) throw new ApiError(409, "该邮箱已被其他账号使用");
     if (!(await verifyPassword(password, current.password_hash))) throw new ApiError(400, "当前口令不正确");
-    await verifyEmailCode({ email, purpose: "change", code, userId: user.user_id });
+    if (verificationRequired) await verifyEmailCode({ email, purpose: "change", code, userId: user.user_id });
     const saved = await withClient(async client => {
       await client.query("BEGIN");
       try {

@@ -28,6 +28,13 @@ function checkGlobalQuota(now: number): void {
   if (globalSend.count >= GLOBAL_SEND_LIMIT) throw new ApiError(429, "邮件发送过于频繁，请稍后再试");
 }
 
+/* 邮箱验证开关: 键或值为空时按关闭处理, 仅显式 true/1 时启用;
+   只影响验证码链路, 不影响邮箱字段与已绑定邮箱 */
+export function emailVerificationEnabled(): boolean {
+  const raw = (process.env.EMAIL_VERIFICATION_ENABLED || "").trim().toLowerCase();
+  return raw === "true" || raw === "1";
+}
+
 export function validPurpose(value: unknown): value is VerifyPurpose {
   return value === "register" || value === "change";
 }

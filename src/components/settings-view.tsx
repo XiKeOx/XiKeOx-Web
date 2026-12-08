@@ -13,7 +13,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Notice = { kind: "success" | "error"; message: string };
 
-export function SettingsView() {
+export function SettingsView({ emailVerificationEnabled = true }: { emailVerificationEnabled?: boolean }) {
   const [currentEmail, setCurrentEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -71,13 +71,13 @@ export function SettingsView() {
     const target = email.trim().toLowerCase();
     const found: typeof errors = {};
     if (!EMAIL_PATTERN.test(target)) found.email = "请填写有效的邮箱地址";
-    if (!/^\d{6}$/.test(code.trim())) found.code = "请填写 6 位邮箱验证码";
+    if (emailVerificationEnabled && !/^\d{6}$/.test(code.trim())) found.code = "请填写 6 位邮箱验证码";
     if (!password) found.password = "请输入当前口令";
     setErrors(found);
     if (Object.keys(found).length) return;
     setPending(true);
     try {
-      const saved = await changeEmail(target, code.trim(), password);
+      const saved = await changeEmail(target, emailVerificationEnabled ? code.trim() : "", password);
       setCurrentEmail(saved);
       setEmail(""); setCode(""); setPassword(""); setCodeNotice("");
       setNotice({ kind: "success", message: "邮箱已更新，其他设备需要重新登录" });
@@ -107,6 +107,7 @@ export function SettingsView() {
             <input id="settings-email" type="email" inputMode="email" autoComplete="email" placeholder="新的邮箱地址" value={email} aria-invalid={!!errors.email} aria-describedby={errors.email ? "error-settings-email" : undefined} onChange={event => { setEmail(event.target.value); setErrors(previous => ({ ...previous, email: undefined })); }} />
             {errors.email ? <span className="field-error" id="error-settings-email">{errors.email}</span> : null}
           </div>
+          {emailVerificationEnabled && <>
           <div className="field" style={{ marginTop: 16 }}>
             <label htmlFor="settings-code">验证码 <span>*</span></label>
             <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
@@ -117,11 +118,12 @@ export function SettingsView() {
             {errors.code ? <span className="field-error" id="error-settings-code">{errors.code}</span> : null}
             {codeNotice && <span className={codeNotice.startsWith("验证码已发送") ? "form-caption" : "field-error"} role="status">{codeNotice}</span>}
           </div>
+          </>}
           <div className="field" style={{ marginTop: 16 }}>
             <label htmlFor="settings-password">当前口令 <span>*</span></label>
             <input id="settings-password" type="password" autoComplete="current-password" placeholder="用于确认本次操作" value={password} aria-invalid={!!errors.password} aria-describedby={errors.password ? "error-settings-password" : undefined} onChange={event => { setPassword(event.target.value); setErrors(previous => ({ ...previous, password: undefined })); }} />
             {errors.password ? <span className="field-error" id="error-settings-password">{errors.password}</span> : null}
-            <small>邮箱变更成功后，其他设备上的登录会话会立即失效。</small>
+            <small>{emailVerificationEnabled ? "邮箱变更成功后，其他设备上的登录会话会立即失效。" : "邮箱验证已关闭，本次只需当前口令；变更后其他设备会立即失效。"}</small>
           </div>
         </fieldset>
         <div className="form-submit">
@@ -134,7 +136,7 @@ export function SettingsView() {
           <Icon name="shield" size={28} />
           <h2>换邮箱，<br />要多一步确认。</h2>
           <p>只验证新邮箱还不够，还需要当前口令，避免账号在别的设备上被改走。</p>
-          <ul><li>验证码只发往新邮箱</li><li>验证码 10 分钟内有效</li><li>必须输入当前口令</li><li>变更后其他设备重新登录</li></ul>
+          <ul>{emailVerificationEnabled ? <><li>验证码只发往新邮箱</li><li>验证码 10 分钟内有效</li><li>必须输入当前口令</li></> : <><li>当前只需输入口令</li><li>邮箱属性仍然保留</li></>}<li>变更后其他设备重新登录</li></ul>
         </div>
         <div className="safety-note">
           <Icon name="info" />

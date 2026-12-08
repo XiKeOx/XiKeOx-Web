@@ -69,7 +69,7 @@ export async function sendRegisterCode(email: string): Promise<void> {
   await request("/api/auth/register/code", { email });
 }
 
-export async function register(input: { user_id: string; display_name: string; email: string; code: string; password: string }): Promise<User> {
+export async function register(input: { user_id: string; display_name: string; password: string; email?: string; code?: string }): Promise<User> {
   const data = await request("/api/auth/register", input);
   if (!isUser(data)) throw new AuthApiError("注册接口返回格式不符合约定");
   return data;
