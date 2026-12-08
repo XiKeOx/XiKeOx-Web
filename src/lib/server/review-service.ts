@@ -7,6 +7,7 @@ import { STAFF_ROLES } from "../roles";
 import type { TaskStatus, TaskType } from "../tasks";
 import { validateTaskId } from "./tasks/validation";
 import { safeNotifyEvent } from "./notify-events";
+import { recordTaskEvent } from "./tasks/events";
 
 /* 审核服务: 审核队列, 审核判定与违规任务下架。判定与下架都在事务内锁定任务行, 并同事务写审计。作者: XiKeOx */
 
@@ -28,6 +29,9 @@ export type ReviewTask = {
   expect_time: string;
   fee: number;
   item_note: string | null;
+  /* 发布者信用: 无评价时评分为 null, 审核端据此判断账号历史 */
+  publisher_rating: number | null;
+  publisher_review_count: number;
   status: TaskStatus;
   reviewed_by: string | null;
   reviewed_by_name: string | null;
@@ -51,6 +55,8 @@ type ReviewRow = QueryResultRow & {
   expect_time: Date;
   fee: string;
   item_note: string | null;
+  publisher_rating: number | null;
+  publisher_review_count: number;
   status: TaskStatus;
   reviewed_by: string | null;
   reviewed_by_name: string | null;
@@ -61,7 +67,9 @@ type ReviewRow = QueryResultRow & {
 };
 
 const REVIEW_COLUMNS =
-  "t.order_id, t.title, t.order_type, t.publisher_id, p.display_name AS publisher_name, p.verified AS publisher_verified, t.taker_id, k.display_name AS taker_name, t.pickup_location, t.delivery_location, t.expect_time, t.fee, t.item_note, t.status, t.reviewed_by, r.display_name AS reviewed_by_name, t.review_note, t.reviewed_at, t.created_at, t.updated_at";
+  "t.order_id, t.title, t.order_type, t.publisher_id, p.display_name AS publisher_name, p.verified AS publisher_verified, t.taker_id, k.display_name AS taker_name, t.pickup_location, t.delivery_location, t.expect_time, t.fee, t.item_note, t.status, t.reviewed_by, r.display_name AS reviewed_by_name, t.review_note, t.reviewed_at, t.created_at, t.updated_at,"
+  + " (SELECT avg(rating)::float FROM task_reviews WHERE reviewee_id = t.publisher_id) AS publisher_rating,"
+  + " (SELECT count(*)::int FROM task_reviews WHERE reviewee_id = t.publisher_id) AS publisher_review_count";
 
 const REVIEW_SOURCE =
   " FROM tasks t JOIN users p ON p.user_id = t.publisher_id LEFT JOIN users k ON k.user_id = t.taker_id LEFT JOIN users r ON r.user_id = t.reviewed_by";
@@ -85,6 +93,8 @@ function toReviewTask(row: ReviewRow): ReviewTask {
     expect_time: row.expect_time.toISOString(),
     fee: Number(row.fee),
     item_note: row.item_note ?? null,
+    publisher_rating: row.publisher_rating === null || row.publisher_rating === undefined ? null : Number(row.publisher_rating),
+    publisher_review_count: Number(row.publisher_review_count ?? 0),
     status: row.status,
     reviewed_by: row.reviewed_by ?? null,
     reviewed_by_name: row.reviewed_by_name ?? null,
@@ -163,6 +173,7 @@ export async function decideReviewTask(actor: SessionUser, rawId: string, input:
         [targetStatus, actor.user_id, note, id],
       );
       if (!updatedRow.rowCount) throw new ApiError(409, "任务已不在待审核队列，请刷新后重试");
+      await recordTaskEvent({ orderId: id, actorId: actor.user_id, action: decision === "approve" ? "review.approve" : "review.reject", fromStatus: "待审核", toStatus: targetStatus, detail: { note } }, client);
       await writeAudit(
         {
           actorId: actor.user_id,
@@ -182,7 +193,7 @@ export async function decideReviewTask(actor: SessionUser, rawId: string, input:
       throw error;
     }
   });
-  await safeNotifyEvent("task.reviewed", { title: "任务审核有结果", body: "任务「" + task.title + "」审核结果: " + task.status, refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, operatorId: actor.user_id });
+  await safeNotifyEvent("task.reviewed", { title: "任务审核有结果", body: "任务「" + task.title + "」审核结果: " + task.status, refType: "task", refId: task.order_id, dedupeKey: String(Date.now()) }, { publisherId: task.publisher_id, operatorId: actor.user_id });
   return task;
 }
 
@@ -213,6 +224,7 @@ export async function takeDownTask(actor: SessionUser, rawId: string, input: Tak
         [reason, actor.user_id, id, row.status],
       );
       if (!updatedRow.rowCount) throw new ApiError(409, "任务状态已变更，请刷新后重试");
+      await recordTaskEvent({ orderId: id, actorId: actor.user_id, action: "review.takedown", fromStatus: row.status, toStatus: "已取消", detail: { reason } }, client);
       await writeAudit(
         {
           actorId: actor.user_id,

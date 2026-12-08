@@ -172,6 +172,34 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 COMMENT ON TABLE settings IS '系统设置表: 功能开关与维护模式, 仅开发者可写';
 
+CREATE TABLE IF NOT EXISTS task_events (
+  event_id    BIGSERIAL   PRIMARY KEY,
+  order_id    VARCHAR(64) NOT NULL REFERENCES tasks (order_id) ON DELETE CASCADE,
+  actor_id    VARCHAR(32),
+  action      VARCHAR(32) NOT NULL,
+  from_status VARCHAR(16),
+  to_status   VARCHAR(16),
+  detail      JSONB,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_task_events_order ON task_events (order_id, created_at);
+COMMENT ON TABLE task_events IS '任务事件表: 发布, 审核, 接单, 进度, 确认, 取消与超时下架的事件记录';
+
+CREATE TABLE IF NOT EXISTS task_reviews (
+  review_id     BIGSERIAL   PRIMARY KEY,
+  order_id      VARCHAR(64) NOT NULL REFERENCES tasks (order_id) ON DELETE CASCADE,
+  reviewer_id   VARCHAR(32) NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+  reviewee_id   VARCHAR(32) NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+  reviewer_role VARCHAR(16) NOT NULL,
+  rating        SMALLINT    NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  tags          TEXT[]      NOT NULL DEFAULT '{}',
+  comment       VARCHAR(200),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT uk_task_reviews_reviewer UNIQUE (order_id, reviewer_id)
+);
+CREATE INDEX IF NOT EXISTS idx_task_reviews_reviewee ON task_reviews (reviewee_id, created_at DESC);
+COMMENT ON TABLE task_reviews IS '任务互评表: 已完成任务由发布者与接单者各评一次, 评价不可修改';
+
 CREATE TABLE IF NOT EXISTS schema_migrations (
   version    TEXT PRIMARY KEY,
   applied_at TIMESTAMPTZ NOT NULL DEFAULT now()

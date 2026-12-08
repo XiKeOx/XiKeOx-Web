@@ -35,6 +35,8 @@ export type NotificationPayload = {
   refId?: string | null;
   /* 额外排除的接收人, 例如操作者本人 */
   excludeUserIds?: readonly string[];
+  /* 重复发生时区分每次的键: 缺省时同一事件与引用对象只提醒一次, 提供时追加到事件键后, 每次发生各提醒一次 */
+  dedupeKey?: string | null;
 };
 
 export type NotificationListOptions = {
@@ -112,7 +114,9 @@ export async function notifyUsers(
   const excluded = new Set(payload.excludeUserIds ?? []);
   const recipients = [...new Set(recipientIds.map(id => (id || "").trim()).filter(id => id && !excluded.has(id)))];
   if (!recipients.length) return;
-  const eventKey = clipText(payload.eventKey, 48) ?? "system";
+  const baseEvent = clipText(payload.eventKey, 48) ?? "system";
+  const occurrence = clipText(payload.dedupeKey, 20);
+  const eventKey = occurrence ? (clipText(baseEvent + "." + occurrence, 48) ?? baseEvent) : baseEvent;
   const title = clipText(payload.title, 80) ?? "系统通知";
   const body = clipText(payload.body, 300);
   const refType = clipText(payload.refType, 16);

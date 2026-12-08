@@ -6,5 +6,7 @@ export async function register() {
   await db.startDatabase();
   const bootstrap = await import("@/lib/server/bootstrap");
   await bootstrap.bootstrapDeveloper();
+  const expiry = await import("@/lib/server/tasks/expiry");
+  expiry.startExpirySweeper();
   db.registerStopHooks();
 }
