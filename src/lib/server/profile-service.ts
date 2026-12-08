@@ -30,7 +30,9 @@ const PROFILE_SQL =
   + " (SELECT count(*)::int FROM tasks t WHERE t.publisher_id = u.user_id AND t.status = '已完成') AS published_done,"
   + " (SELECT count(*)::int FROM tasks t WHERE t.taker_id = u.user_id) AS taken,"
   + " (SELECT count(*)::int FROM tasks t WHERE t.taker_id = u.user_id AND t.status = '已完成') AS taken_done,"
-  + " (SELECT count(*)::int FROM tasks t WHERE t.status = '已取消' AND t.cancel_by = u.user_id) AS cancelled,"
+  + " (SELECT count(*)::int FROM tasks t WHERE t.status = '已取消' AND t.cancel_by = u.user_id"
+  + " AND NOT EXISTS (SELECT 1 FROM task_events e WHERE e.order_id = t.order_id"
+  + " AND (e.action = 'review.takedown' OR (e.action = 'cancel' AND COALESCE(e.detail->>'admin', 'false') = 'true')))) AS cancelled,"
   + " (SELECT count(*)::int FROM tasks t WHERE t.status = '已取消' AND (t.publisher_id = u.user_id OR t.taker_id = u.user_id)"
   + " AND EXISTS (SELECT 1 FROM task_events e WHERE e.order_id = t.order_id AND e.action = 'expire')) AS expired"
   + " FROM users u WHERE u.user_id = $1";

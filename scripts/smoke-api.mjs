@@ -117,7 +117,7 @@ async function main() {
   const queue = await call("reviewer", "/api/review/tasks?status=" + encodeURIComponent("待审核"));
   check(Array.isArray(queue.data?.data) && queue.data.data.some(task => task.order_id === orderId), "任务出现在审核队列");
 
-  const approved = await call("reviewer", "/api/review/tasks/" + orderId + "/decision", { method: "POST", json: { decision: "approve", note: "冒烟审核通过" } });
+  const approved = await call("reviewer", "/api/review/tasks/" + orderId + "/decision", { method: "POST", json: { decision: "approve", note: "冒烟审核通过", expected_updated_at: created.data?.data?.updated_at } });
   check(approved.status === 200, "审核通过");
 
   check((await call("taker", "/api/tasks/" + orderId + "/claim", { method: "POST" })).status === 200, "接单");

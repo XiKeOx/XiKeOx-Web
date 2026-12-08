@@ -12,15 +12,14 @@ export function safeNextPath(raw: unknown): string {
   return RETURNABLE_PREFIXES.some(prefix => path === prefix || path.startsWith(prefix + "/")) ? raw : "";
 }
 
-/* 按角色收窄: 员工只能回管理端, 普通用户只能回业务端, 开发者两端都可 */
+/* 按页面类型收窄: 管理端只给非普通用户, 任务大厅与我的任务只给业务角色, 其余页面所有角色都可回跳 */
 export function nextPathForRole(raw: unknown, role: Role): string {
   const target = safeNextPath(raw);
   if (!target) return "";
   const path = target.split("?")[0];
   const adminPath = path === "/admin" || path.startsWith("/admin/");
-  const canAdmin = role !== "user";
-  const canBusiness = role === "user" || role === "developer";
-  if (adminPath && !canAdmin) return "";
-  if (!adminPath && !canBusiness) return "";
+  const taskPath = path === "/tasks" || path.startsWith("/tasks/") || path === "/my-tasks" || path.startsWith("/my-tasks/");
+  if (adminPath && role === "user") return "";
+  if (taskPath && role !== "user" && role !== "developer") return "";
   return target;
 }

@@ -88,7 +88,7 @@ export default async function AdminHomePage() {
         <div className="section-heading"><h2>积压与响应</h2><span className="section-caption">越久未处理越需要优先介入</span></div>
         <dl className="admin-aging">
           <div><dt>待审核任务</dt><dd>{overview.tasks.pending_review} 条{overview.tasks.oldest_pending_minutes !== null && <small>最久等待 {waitText(overview.tasks.oldest_pending_minutes)}</small>}</dd></div>
-          <div><dt>待受理工单</dt><dd>{overview.tickets.pending_accept} 条{overview.tickets.oldest_open_minutes !== null && <small>最久等待 {waitText(overview.tickets.oldest_open_minutes)}</small>}</dd></div>
+          <div><dt>待受理工单</dt><dd>{overview.tickets.pending_accept} 条{overview.tickets.oldest_accept_minutes !== null && <small>最久等待 {waitText(overview.tickets.oldest_accept_minutes)}</small>}</dd></div>
           <div><dt>处理中工单</dt><dd>{overview.tickets.in_progress} 条<small>待补充 {overview.tickets.need_info} 条</small></dd></div>
           <div><dt>近七天互评</dt><dd>{overview.reviews_7d} 条<small>完成一次任务双方各评一次</small></dd></div>
         </dl>

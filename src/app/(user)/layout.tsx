@@ -27,17 +27,19 @@ function taskHallPath(path: string): boolean {
   return path === "/tasks" || path.startsWith("/tasks/") || path === "/my-tasks" || path.startsWith("/my-tasks/");
 }
 
+/* 受限会话只能查看本人信息, 公开主页与业务页面都属于受限范围 */
+function restrictedPath(path: string): boolean {
+  return taskHallPath(path) || path === "/profile" || path.startsWith("/profile/");
+}
+
 export default async function UserLayout({ children }: { children: ReactNode }) {
   if (API_MODE === "api") {
     const user = await currentUser();
     if (!user) redirect("/login");
     const path = originalPath((await headers()).get(PATH_HEADER));
     if (user.must_change_password) redirect("/password" + (path ? "?next=" + encodeURIComponent(path) : ""));
-    if (taskHallPath(path)) {
-      /* 受限会话只能申诉, 查看本人工单与通知 */
-      if (user.status !== "active") redirect("/appeal");
-      if (user.role === "reviewer" || user.role === "admin") redirect("/admin");
-    }
+    if (restrictedPath(path) && user.status !== "active") redirect("/appeal");
+    if (taskHallPath(path) && (user.role === "reviewer" || user.role === "admin")) redirect("/admin");
   }
   return <TaskProvider><AppShell>{children}</AppShell></TaskProvider>;
 }

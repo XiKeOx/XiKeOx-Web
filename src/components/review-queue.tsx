@@ -31,7 +31,7 @@ const STATUS_TONES: Record<string, string> = {
 function isReviewTask(value: unknown): value is ReviewTask {
   if (!value || typeof value !== "object") return false;
   const task = value as Record<string, unknown>;
-  return typeof task.order_id === "string" && typeof task.title === "string" && typeof task.status === "string" && typeof task.fee === "number";
+  return typeof task.order_id === "string" && typeof task.title === "string" && typeof task.status === "string" && typeof task.fee === "number" && typeof task.updated_at === "string";
 }
 
 function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTakeDown }: {
@@ -148,6 +148,8 @@ export function ReviewQueueView() {
       setRevision(value => value + 1);
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "审核判定未完成，请重试", "error");
+      /* 内容已变化的判定被拒绝后直接刷新队列, 避免连续提交旧版本 */
+      if (failure instanceof AdminApiError && failure.status === 409) reload();
     } finally {
       setPending("");
     }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { API_MODE, formatDate } from "@/lib/tasks";
 import { ROLE_LABELS } from "@/lib/roles";
 import { formatRating, ratingLabel, type PublicProfile } from "@/lib/reviews";
-import { readDemo } from "@/lib/client/demo";
+import { currentDemoUser, readDemo } from "@/lib/client/demo";
 import { Icon } from "./icons";
 import { BackLink, EmptyState, RatingStars } from "./ui";
 
@@ -22,18 +22,18 @@ function demoProfile(userId: string): PublicProfile | null {
     display_name: name,
     role: "user",
     status: "active",
-    created_at: new Date().toISOString(),
+    created_at: "2026-09-01T00:00:00.000Z",
     stats: {
       published: tasks.filter(task => task.publisher_id === userId).length,
       published_done: tasks.filter(task => task.publisher_id === userId && task.status === "已完成").length,
       taken: tasks.filter(task => task.taker_id === userId).length,
       taken_done: tasks.filter(task => task.taker_id === userId && task.status === "已完成").length,
-      cancelled: tasks.filter(task => task.status === "已取消" && (task.publisher_id === userId || task.taker_id === userId)).length,
+      cancelled: tasks.filter(task => task.status === "已取消" && task.cancel_by === userId).length,
       expired: 0,
     },
     rating: { average: 0, count: 0, as_publisher: { average: 0, count: 0 }, as_taker: { average: 0, count: 0 }, distribution: [5, 4, 3, 2, 1].map(value => ({ rating: value, count: 0 })), tags: [] },
     recent_reviews: [],
-    relation: "visitor",
+    relation: currentDemoUser().user_id === userId ? "self" : "visitor",
   };
 }
 

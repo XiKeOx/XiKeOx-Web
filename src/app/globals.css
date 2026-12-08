@@ -2927,12 +2927,12 @@ h1 {
 
 /* 移动端字号下限: 覆盖媒体查询里的更小取值 */
 @media(max-width:700px) {
-  .page-footer,.mode-badge,.identity-control>span {
+  .page-footer,.mode-badge,.identity-control>span,.brand small,.detail-title .eyebrow {
     font-size: 11px;
   }
 }
 @media(max-width:480px) {
-  .page-footer,.mode-badge,.identity-control>span,.eyebrow {
+  .page-footer,.mode-badge,.identity-control>span,.eyebrow,.brand small,.detail-title .eyebrow {
     font-size: 11px;
   }
 }

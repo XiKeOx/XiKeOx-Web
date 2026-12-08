@@ -24,7 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, loading, error, authRequired, refreshing, pending, toast, dismissToast, refresh, switchUser, reset } = useTasks();
   const [help, setHelp] = useState(false);
-  const business = !!user && canUseBusiness(user.role);
+  const business = !!user && user.status === "active" && canUseBusiness(user.role);
   const roleLabel = user ? ROLE_LABELS[user.role] : "尚未登录";
   function active(href: string) {
     if (href === "/tasks") return pathname === "/tasks" || (pathname.startsWith("/tasks/") && pathname !== "/tasks/new" && !pathname.endsWith("/edit"));

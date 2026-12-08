@@ -148,7 +148,9 @@ function parseDecision(input: ReviewDecisionInput): { decision: ReviewDecision; 
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (!note) throw new ApiError(400, "请填写审核意见");
   if (note.length > 200) throw new ApiError(400, "审核意见不能超过200字");
-  const expectedUpdatedAt = typeof input.expected_updated_at === "string" ? input.expected_updated_at : "";
+  const expectedUpdatedAt = typeof input.expected_updated_at === "string" ? input.expected_updated_at.trim() : "";
+  /* 版本必填: 判定必须基于审核员看到的那一版内容, 缺省即拒绝, 避免协议层留后门 */
+  if (!expectedUpdatedAt) throw new ApiError(400, "审核请求缺少任务版本, 请刷新审核队列后重试");
   return { decision, note, expectedUpdatedAt };
 }
 

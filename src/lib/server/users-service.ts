@@ -483,7 +483,7 @@ export type AdminOverview = {
     pending_accept: number;
     in_progress: number;
     need_info: number;
-    oldest_open_minutes: number | null;
+    oldest_accept_minutes: number | null;
     resolved_7d: number;
     /* 各类型的累计与未结束数量, 供工作台判断治理压力 */
     by_type: { type: TicketType; label: string; total: number; open: number }[];
@@ -533,10 +533,10 @@ export async function loadAdminOverview(actor: User): Promise<AdminOverview> {
     + " count(*) FILTER (WHERE status = '处理中')::int AS in_progress,"
     + " count(*) FILTER (WHERE status = '待补充')::int AS need_info,"
     + " count(*) FILTER (WHERE status = '已解决' AND resolved_at > now() - interval '7 days')::int AS resolved_7d,"
-    + " min(created_at) FILTER (WHERE status IN ('待受理', '处理中', '待补充')) AS oldest_open"
+    + " min(created_at) FILTER (WHERE status = '待受理') AS oldest_accept"
     + " FROM tickets",
   );
-  const ticketRow = (ticketResult.rows[0] ?? {}) as { open?: number; pending_accept?: number; in_progress?: number; need_info?: number; resolved_7d?: number; oldest_open?: Date };
+  const ticketRow = (ticketResult.rows[0] ?? {}) as { open?: number; pending_accept?: number; in_progress?: number; need_info?: number; resolved_7d?: number; oldest_accept?: Date };
   const days = recentDays(7);
   const [ticketTypes, taskTrend, ticketTrend, reviewResult] = await Promise.all([
     pool.query(
@@ -562,7 +562,7 @@ export async function loadAdminOverview(actor: User): Promise<AdminOverview> {
       pending_accept: Number(ticketRow.pending_accept ?? 0),
       in_progress: Number(ticketRow.in_progress ?? 0),
       need_info: Number(ticketRow.need_info ?? 0),
-      oldest_open_minutes: minutesSince(ticketRow.oldest_open),
+      oldest_accept_minutes: minutesSince(ticketRow.oldest_accept),
       resolved_7d: Number(ticketRow.resolved_7d ?? 0),
       by_type: (ticketTypes.rows as { type: TicketType; total: number; open: number }[])
         .filter(row => row.type in TICKET_TYPE_LABELS)

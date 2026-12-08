@@ -133,6 +133,15 @@ export function TaskReviews({ task, participant }: { task: Task; participant: bo
 
   useEffect(() => { void load(); }, [load, task.updated_at]);
 
+  /* 对方提交评价不会改变任务状态, 已完成页面停留期间定时与回到前台时重新拉取 */
+  useEffect(() => {
+    if (!visible) return;
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 60000);
+    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+  }, [visible, load]);
+
   if (API_MODE !== "api") {
     if (!participant || task.status !== "已完成") return null;
     return <section className="detail-card"><div className="section-heading"><h2>评价与信用</h2><span className="section-caption">演示模式</span></div><p className="review-empty">演示模式不记录评价与信用数据。</p></section>;
