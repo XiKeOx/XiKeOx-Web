@@ -16,7 +16,7 @@ const AUDIT_ACTION = "account.change_password";
 
 const HOME_BY_ROLE: Record<Role, string> = { user: "/tasks", reviewer: "/admin", admin: "/admin", developer: "/tasks" };
 /* 改密后允许回跳的站内前缀, 其余一律回角色首页, 避免被带去任意地址 */
-const RETURNABLE_PREFIXES = ["/tasks", "/my-tasks", "/tickets", "/notifications", "/messages", "/admin", "/appeal"];
+const RETURNABLE_PREFIXES = ["/tasks", "/my-tasks", "/tickets", "/notifications", "/messages", "/profile", "/admin", "/appeal"];
 
 function returnTarget(raw: unknown, role: Role): string {
   const fallback = HOME_BY_ROLE[role];

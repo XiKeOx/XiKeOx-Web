@@ -8,11 +8,24 @@ import { Icon } from "./icons";
 import { PageHeading } from "./ui";
 import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-form";
 
-/* 登录入口: 停用账号只进入申诉页, 普通用户与开发者进入任务大厅, 审核员与管理员进入管理端。作者: XiKeOx */
+/* 登录入口: 停用账号只进入申诉页, 普通用户与开发者进入任务大厅, 审核员与管理员进入管理端。
+   登录前被拦截的站内路径优先回跳, 超出角色范围的路径回落到角色首页。作者: XiKeOx */
 
 const ROLE_HOME: Record<string, string> = { user: "/tasks", developer: "/tasks", reviewer: "/admin", admin: "/admin" };
 
-export function LoginForm() {
+/* 回跳范围与改密接口保持一致: 只接受站内业务路径, 并按角色收窄管理端与业务端 */
+const RETURNABLE_PREFIXES = ["/tasks", "/my-tasks", "/tickets", "/notifications", "/messages", "/profile", "/admin", "/appeal"];
+
+function nextTarget(rawPath: string, role: string): string {
+  if (!rawPath.startsWith("/") || rawPath.startsWith("//")) return "";
+  const path = rawPath.split("?")[0];
+  if (!RETURNABLE_PREFIXES.some(prefix => path === prefix || path.startsWith(prefix + "/"))) return "";
+  const staff = role === "reviewer" || role === "admin";
+  if (staff !== path.startsWith("/admin")) return "";
+  return rawPath;
+}
+
+export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
   const router = useRouter();
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +45,11 @@ export function LoginForm() {
     setPending(true);
     try {
       const result = await login(userId.trim(), password);
-      const target = result.restricted ? "/appeal" : result.user.must_change_password ? "/password" : ROLE_HOME[result.user.role] || "/tasks";
+      const target = result.restricted
+        ? "/appeal"
+        : result.user.must_change_password
+          ? "/password" + (nextTarget(nextPath, result.user.role) ? "?next=" + encodeURIComponent(nextTarget(nextPath, result.user.role)) : "")
+          : nextTarget(nextPath, result.user.role) || ROLE_HOME[result.user.role] || "/tasks";
       router.replace(target);
       router.refresh();
     } catch (error) {
