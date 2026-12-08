@@ -75,6 +75,17 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     return () => { disposed = true; invalidate(); window.removeEventListener("storage", onStorage); };
   }, [refresh, invalidate]);
 
+  /* 接口模式下页面保持轻量轮询: 仅在标签页可见时刷新, 有提交进行中时跳过, 避免打断输入与提交 */
+  useEffect(() => {
+    if (API_MODE !== "api") return;
+    const tick = () => { if (document.visibilityState === "visible" && !mutation.current) void refresh(); };
+    const timer = window.setInterval(tick, 60000);
+    const onVisible = () => { if (document.visibilityState === "visible" && !mutation.current) void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
+  }, [refresh]);
+
   useEffect(() => {
     if (!toast) return;
     const timeout = setTimeout(() => setToast(null), toast.kind === "error" ? 9000 : 4500);
@@ -114,7 +125,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     try {
       const task = await Promise.resolve().then(() => API_MODE === "demo" ? resubmitDemoTask(id, draft, user) : resubmitApiTask(id, draft));
       setTasks(previous => [task, ...previous.filter(item => item.order_id !== id)]);
-      notify(API_MODE === "demo" ? "演示任务已重新提交，等待审核" : "任务已重新提交，等待审核");
+      notify(API_MODE === "demo" ? "演示任务已保存，等待审核" : "任务已保存，等待审核");
       return task;
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "重新提交未完成，请重试", "error");
