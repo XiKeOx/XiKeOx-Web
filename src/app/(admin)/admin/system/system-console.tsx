@@ -164,7 +164,7 @@ export function SystemConsole({ viewer }: { viewer: { display_name: string; role
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
-              <tr><th>数据表</th><th>名称</th><th>行数</th></tr>
+              <tr><th scope="col">数据表</th><th scope="col">名称</th><th scope="col">行数</th></tr>
             </thead>
             <tbody>
               {(health?.tables ?? []).map(table => (

@@ -71,7 +71,7 @@ export default function NotificationBadge({
   >
     <span style={{ position: "relative", display: "inline-flex", flex: "0 0 auto" }}>
       <Icon name={icon} />
-      {count > 0 && <span aria-hidden="true" style={{ position: "absolute", top: -7, right: -10, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 8, background: "#a13d36", color: "#fff", fontSize: 9, lineHeight: "16px", textAlign: "center", fontWeight: 700 }}>{count > 99 ? "99+" : count}</span>}
+      {count > 0 && <span aria-hidden="true" style={{ position: "absolute", top: -7, right: -10, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 8, background: "#a13d36", color: "#fff", fontSize: 11, lineHeight: "16px", textAlign: "center", fontWeight: 700 }}>{count > 99 ? "99+" : count}</span>}
     </span>
     {showLabel && <span>{label}</span>}
   </Link>;

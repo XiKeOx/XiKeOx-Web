@@ -198,7 +198,7 @@ export function UsersView({ actor }: { actor: User }) {
       </div>
       {loadError ? <div className="admin-error"><Icon name="info" size={17} /><span>{loadError}</span><button type="button" className="text-button" onClick={() => void load()}>重试</button></div>
         : <div className="admin-table-wrap"><table className="admin-table">
-        <thead><tr><th>学号</th><th>昵称</th><th>角色</th><th>状态</th><th>认证</th><th>创建时间</th><th>会话</th><th>操作</th></tr></thead>
+        <thead><tr><th scope="col">学号</th><th scope="col">昵称</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col">认证</th><th scope="col">创建时间</th><th scope="col">会话</th><th scope="col">操作</th></tr></thead>
         <tbody>
           {loading ? <tr><td colSpan={8} className="admin-empty">正在加载账号列表</td></tr>
             : rows.length === 0 ? <tr><td colSpan={8} className="admin-empty">没有符合条件的账号, 可调整筛选或关键字后重试</td></tr>

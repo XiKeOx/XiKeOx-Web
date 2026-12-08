@@ -348,15 +348,15 @@ export function LogConsole({ viewer }: { viewer: Viewer }) {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>时间</th>
-                  <th>层级</th>
-                  <th>级别</th>
-                  <th>事件</th>
-                  <th>操作者</th>
-                  <th>路由</th>
-                  <th>状态</th>
-                  <th>耗时</th>
-                  <th>消息</th>
+                  <th scope="col">时间</th>
+                  <th scope="col">层级</th>
+                  <th scope="col">级别</th>
+                  <th scope="col">事件</th>
+                  <th scope="col">操作者</th>
+                  <th scope="col">路由</th>
+                  <th scope="col">状态</th>
+                  <th scope="col">耗时</th>
+                  <th scope="col">消息</th>
                 </tr>
               </thead>
               <tbody>
