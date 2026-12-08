@@ -70,7 +70,8 @@ pnpm exec tsc --noEmit
 |:---:|:---:|
 | 页面 | 路径 |
 | 登录 / 注册 / 改密 / 申诉 | `/login` `/register` `/password` `/appeal` |
-| 任务大厅 / 发布 / 我的任务 / 详情 / 修改重提 | `/tasks` `/tasks/new` `/my-tasks` `/tasks/[id]` `/tasks/[id]/edit` |
+| 任务大厅 / 发布 / 我的任务 / 详情 / 修改 | `/tasks` `/tasks/new` `/my-tasks` `/tasks/[id]` `/tasks/[id]/edit` |
+| 个人主页 | `/profile/[id]` |
 | 我的工单 / 新建 / 详情 | `/tickets` `/tickets/new` `/tickets/[id]` |
 | 通知中心 / 私信 | `/notifications` `/messages` `/messages/[id]` |
 
@@ -93,13 +94,20 @@ pnpm exec tsc --noEmit
 
 ```
 发布 -> 待审核 -> 审核通过 -> 待接单 -> 已接单 -> 进行中 -> 待确认 -> 已完成
+     -> 待审核期间发布者可修正内容
                  -> 审核驳回 -> 已驳回 -> 发布者修改后重新提交 -> 待审核
+待接单超过期望送达时间 -> 已取消(系统自动下架)
 ```
 
 - 列表与详情按角色裁剪字段; 物品说明, 送达凭证与取消原因只对参与方与处理角色可见
 - 接单使用单条原子 UPDATE 保证同一任务只被接取一次
 - 取消按状态规则限制发起人; 审核员与管理员可从审核或工单处置入口下架违规任务
 - 任务审核通过或驳回都必须填写意见; 驳回后发布者可修改并重新提交
+- 待审核任务在审核前允许发布者修正内容, 修改不会重复提醒审核队列
+- 超过期望送达时间仍未接单的任务由服务进程按分钟自动下架, 接单与大厅同步拦截过期任务
+- 接单与进行中的任务在期望送达前 30 分钟内提醒接单者一次, 任务详情展示剩余时间
+- 待确认超过 24 小时的任务提醒发布者确认一次
+- 已完成任务由发布者与接单者各互评一次, 评分与标签汇总到个人主页, 评价不可修改
 
 ## 工单流程
 
@@ -131,6 +139,11 @@ pnpm exec tsc --noEmit
 | `lib/server/tasks-service.ts` | 任务状态机, 可见性与原子操作 |
 | `lib/server/ticket-service.ts` | 工单创建, 流转, 认领, 复制与代建 |
 | `lib/server/review-service.ts` | 审核队列, 审核判定与违规下架 |
+| `lib/server/task-review-service.ts` | 任务互评提交, 明细读取与评分汇总 |
+| `lib/server/profile-service.ts` | 个人主页的任务统计与信用汇总 |
+| `lib/server/tasks/events.ts` | 任务事件写入与处理记录读取 |
+| `lib/server/tasks/expiry.ts` | 超时任务扫描, 到期提醒与自动下架 |
+| `lib/server/rate-limit.ts` | 登录失败限流 |
 | `lib/server/users-service.ts` | 账号治理与审计检索 |
 | `lib/server/notification-service.ts`, `message-service.ts` | 通知与私信 |
 | `lib/server/logging/` | 分级日志, 落盘轮转与访问日志 |
@@ -142,6 +155,9 @@ pnpm exec tsc --noEmit
 | 分组 | 路径 |
 | 认证 | `POST /api/auth/register` `login` `logout` `password`, `GET /api/auth/me` |
 | 任务 | `GET/POST /api/tasks`, `GET/PATCH /api/tasks/[id]`, `claim` `cancel` `confirm` `progress` |
+| 互评 | `GET/POST /api/tasks/[id]/reviews` |
+| 处理记录 | `GET /api/tasks/[id]/events`, `GET /api/tasks/[id]/conversation` |
+| 个人主页 | `GET /api/users/[id]/profile`, `GET /api/admin/staff` |
 | 工单 | `GET/POST /api/tickets`, `GET /api/tickets/[id]`, `messages` `claim` `supplement` `resolve` `transfer` `close` `reopen` `cancel` `copy`, `POST /api/appeals` |
 | 审核 | `GET /api/review/tasks`, `POST /api/review/tasks/[id]/decision`, `takedown` |
 | 账号治理 | `GET /api/admin/users`, `POST /api/dev/users`, `PATCH /api/admin/users/[id]` `/api/dev/users/[id]`, `reset-password`, `revoke-sessions` |
@@ -160,7 +176,7 @@ pnpm exec tsc --noEmit
 - 形态: 嵌入式 PostgreSQL, 由 `embedded-postgres` 随应用进程拉起与停止
 - 数据目录: `src/.pgdata/`, 列入 git 忽略规则
 - 基线结构: `db/schema.sql`; 增量迁移: `db/migrations/`, 启动时按版本执行并记录到 `schema_migrations`
-- 表: users, sessions, tasks, tickets, ticket_messages, ticket_events, notifications, conversations, conversation_members, conversation_messages, audit_logs, settings
+- 表: users, sessions, tasks, task_events, task_reviews, tickets, ticket_messages, ticket_events, notifications, conversations, conversation_members, conversation_messages, audit_logs, settings
 - 应用侧与数据库统一按 UTC 处理时间
 
 ## 系统日志
@@ -207,8 +223,10 @@ src/
 
 ## 已知边界
 
-- 未实现在线支付, 评价, 邮件与浏览器推送
-- 演示模式只保留普通用户双身份, 管理端不提供演示身份
+- 未实现在线支付, 邮件与浏览器推送
+- 互评只做展示, 不提供修改, 删除, 追评与信用分换算, 也没有公开排行榜
+- 个人主页只展示汇总与最近评价, 不提供完整任务历史列表
+- 演示模式只保留普通用户双身份, 管理端不提供演示身份; 演示模式不覆盖工单, 通知, 私信与互评
 - 认证申请工单默认关闭, 需要在系统运维页开启
 - 日志面板不展示业务审计表, 两者职责分离
 
@@ -222,6 +240,12 @@ src/
 pnpm exec tsc --noEmit
 pnpm lint
 pnpm build
+```
+
+接口冒烟在应用启动后于根目录执行, 需要开发者账号, 会写入带 `smoke` 前缀的测试记录:
+
+```bash
+SMOKE_DEV_USER=<开发者学号> SMOKE_DEV_PASSWORD=<口令> node ../scripts/smoke-api.mjs
 ```
 
 页面支持桌面及手机, 保留键盘焦点, 表单错误关联与减少动态效果设置, 按项目规范隐藏滚动条, 仍可正常滚动。
