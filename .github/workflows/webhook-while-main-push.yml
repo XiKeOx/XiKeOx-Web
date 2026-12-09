@@ -1,0 +1,55 @@
+# 需要在仓库 Secrets 中配置 WEBHOOK_HMAC_SECRET, 密钥值不写入仓库
+name: Webhook on main push
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Send signed webhook
+        env:
+          WEBHOOK_URL: https://webhook.uxiyu.xyz/hooks/XiKeOx-Web
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_HMAC_SECRET }}
+          EVENT_PAYLOAD: ${{ toJSON(github.event) }}
+          EVENT_NAME: ${{ github.event_name }}
+          DELIVERY_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WEBHOOK_SECRET:-}" ]; then
+            echo "::error::缺少仓库 Secret WEBHOOK_HMAC_SECRET"
+            exit 1
+          fi
+          if [ "${#WEBHOOK_SECRET}" -ne 64 ] || [[ ! "${WEBHOOK_SECRET}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::WEBHOOK_HMAC_SECRET 必须是 64 位小写十六进制, 不要包含引号或换行"
+            exit 1
+          fi
+          # 用固定消息校验 Secret 是否与服务器配置一致; 该值不是密钥本身
+          secret_check=$(printf '%s' "XiKeOx-Web webhook secret check" | openssl dgst -sha256 -hmac "${WEBHOOK_SECRET}" -hex | awk '{print $NF}')
+          if [ "${secret_check}" != "e07ae827bb10553bb997ee166cc4671dd962b40db5f311b329daca6d71b50200" ]; then
+            echo "::error::WEBHOOK_HMAC_SECRET 与服务器配置不一致"
+            exit 1
+          fi
+          payload="${EVENT_PAYLOAD}"
+          signature=$(printf '%s' "${payload}" | openssl dgst -sha256 -hmac "${WEBHOOK_SECRET}" -hex | awk '{print $NF}')
+          response_file=$(mktemp)
+          trap 'rm -f "${response_file}"' EXIT
+          http_code=$(curl --silent --show-error --connect-timeout 5 --max-time 5 --output "$response_file" --write-out '%{http_code}' -X POST "$WEBHOOK_URL" -H "Content-Type: application/json" -H "User-Agent: GitHub-Hookshot/github-actions" -H "X-GitHub-Event: ${EVENT_NAME}" -H "X-GitHub-Delivery: ${DELIVERY_ID}" -H "X-Hub-Signature-256: sha256=$signature" --data-binary "$payload") || http_code="000"
+          if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
+            echo "Webhook accepted: HTTP $http_code"
+            exit 0
+          fi
+          if [ "$http_code" = "000" ]; then
+            echo "Webhook did not respond within 5 seconds; treat as delivered and stop"
+            exit 0
+          fi
+          echo "Webhook failed: HTTP $http_code"
+          head -c 2000 "$response_file"
+          echo
+          exit 1
