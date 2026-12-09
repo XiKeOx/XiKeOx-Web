@@ -1081,6 +1081,39 @@ h1 {
   font-size: 11px;
   display: block;
 }
+.password-input {
+  position: relative;
+}
+.password-input input {
+  padding-right: 64px;
+}
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  padding: 6px 9px;
+  font-size: 12px;
+  color: var(--primary);
+}
+.password-toggle:hover:not(:disabled) {
+  background: var(--sage);
+}
+.email-code-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.email-code-row input {
+  flex: 1;
+  width: 0;
+}
+.email-code-row button {
+  flex-shrink: 0;
+}
 .money-input {
   display: flex;
   align-items: center;

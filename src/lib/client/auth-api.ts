@@ -9,7 +9,7 @@ export class AuthApiError extends Error {
   }
 }
 
-/* 与服务层 src/lib/server/config.ts 的口令策略保持一致, 仅用于提交前的提示 */
+/* 与服务层 src/lib/server/config.ts 的密码策略保持一致, 仅用于提交前的提示 */
 export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 64;
 
@@ -56,7 +56,7 @@ async function request(path: string, payload: unknown, method: "POST" | "PATCH" 
   }
 }
 
-/* 学号与口令登录, 失败时不区分账号不存在与口令错误 */
+/* 学号与密码登录, 失败时不区分账号不存在与密码错误 */
 export async function login(userId: string, password: string): Promise<LoginResult> {
   const data = await request("/api/auth/login", { user_id: userId, password });
   if (!isUser(data)) throw new AuthApiError("登录接口返回格式不符合约定");
@@ -75,7 +75,7 @@ export async function register(input: { user_id: string; display_name: string; p
   return data;
 }
 
-/* 邮箱变更: 发送新邮箱验证码, 再凭验证码与当前口令提交 */
+/* 邮箱变更: 发送新邮箱验证码, 再凭验证码与当前密码提交 */
 export async function sendEmailChangeCode(email: string): Promise<void> {
   await request("/api/account/email/code", { email });
 }
@@ -110,9 +110,9 @@ export async function getAccountEmail(): Promise<string | null> {
 /* next 为改密后希望回到的站内路径, 由服务端判定是否可用并回传 redirect */
 export async function changePassword(currentPassword: string, newPassword: string, nextPath: string): Promise<PasswordResult> {
   const data = await request("/api/auth/password", { current_password: currentPassword, new_password: newPassword, next: nextPath });
-  if (!data || typeof data !== "object") throw new AuthApiError("口令修改接口返回格式不符合约定");
+  if (!data || typeof data !== "object") throw new AuthApiError("密码修改接口返回格式不符合约定");
   const payload = data as { user?: unknown; redirect?: unknown };
-  if (!isUser(payload.user)) throw new AuthApiError("口令修改接口返回格式不符合约定");
+  if (!isUser(payload.user)) throw new AuthApiError("密码修改接口返回格式不符合约定");
   const redirect = typeof payload.redirect === "string" && payload.redirect.startsWith("/") && !payload.redirect.startsWith("//") ? payload.redirect : "/tasks";
   return { user: payload.user, redirect };
 }
