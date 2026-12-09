@@ -31,7 +31,7 @@ const STATUS_TONES: Record<string, string> = {
 function isReviewTask(value: unknown): value is ReviewTask {
   if (!value || typeof value !== "object") return false;
   const task = value as Record<string, unknown>;
-  return typeof task.order_id === "string" && typeof task.title === "string" && typeof task.status === "string" && typeof task.fee === "number";
+  return typeof task.order_id === "string" && typeof task.title === "string" && typeof task.status === "string" && typeof task.fee === "number" && typeof task.updated_at === "string";
 }
 
 function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTakeDown }: {
@@ -51,7 +51,7 @@ function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTa
     <div className="admin-panel-head">
       <div>
         <h2>{task.title}</h2>
-        <p><span className="admin-id">{task.order_id}</span> · {task.order_type} · 发布者 {task.publisher_name}{task.publisher_verified ? "（已认证）" : "（未认证）"}</p>
+        <p><span className="admin-id">{task.order_id}</span> · {task.order_type} · 发布者 {task.publisher_name}{task.publisher_verified ? "（已认证）" : "（未认证）"}{task.publisher_review_count > 0 && task.publisher_rating !== null ? " · 信用 " + task.publisher_rating.toFixed(1) + "（" + task.publisher_review_count + " 条）" : " · 暂无评价"}</p>
       </div>
       <div className="admin-actions">
         <span className={"admin-badge " + (STATUS_TONES[task.status] || "muted")}>{task.status}</span>
@@ -142,12 +142,14 @@ export function ReviewQueueView() {
     if (note.length > 200) { notify("审核意见不能超过200字", "error"); return; }
     setPending(task.order_id);
     try {
-      await adminRequest<ReviewTask>("/api/review/tasks/" + encodeURIComponent(task.order_id) + "/decision", { method: "POST", body: JSON.stringify({ decision, note }) });
+      await adminRequest<ReviewTask>("/api/review/tasks/" + encodeURIComponent(task.order_id) + "/decision", { method: "POST", body: JSON.stringify({ decision, note, expected_updated_at: task.updated_at }) });
       notify(decision === "approve" ? "已通过审核，任务进入待接单" : "已驳回任务，发布者可修改后重新提交");
       updateNote(task.order_id, "");
       setRevision(value => value + 1);
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "审核判定未完成，请重试", "error");
+      /* 内容已变化的判定被拒绝后直接刷新队列, 避免连续提交旧版本 */
+      if (failure instanceof AdminApiError && failure.status === 409) reload();
     } finally {
       setPending("");
     }

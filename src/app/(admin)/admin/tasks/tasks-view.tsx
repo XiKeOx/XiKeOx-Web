@@ -122,7 +122,7 @@ export function AdminTasksView({ actor }: { actor: User }) {
       </div>
       {loadError ? <div className="admin-error"><Icon name="info" size={17} /><span>{loadError}</span><button type="button" className="text-button" onClick={() => void load()}>重试</button></div>
         : <div className="admin-table-wrap"><table className="admin-table">
-        <thead><tr><th>任务编号</th><th>标题</th><th>类型</th><th>发布者</th><th>接单者</th><th>状态</th><th>跑腿费</th><th>期望送达</th><th>创建时间</th><th>操作</th></tr></thead>
+        <thead><tr><th scope="col">任务编号</th><th scope="col">标题</th><th scope="col">类型</th><th scope="col">发布者</th><th scope="col">接单者</th><th scope="col">状态</th><th scope="col">跑腿费</th><th scope="col">期望送达</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
         <tbody>
           {loading ? <tr><td colSpan={10} className="admin-empty">正在加载任务列表</td></tr>
             : rows.length === 0 ? <tr><td colSpan={10} className="admin-empty">没有符合条件的任务</td></tr>

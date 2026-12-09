@@ -4,15 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { login } from "@/lib/client/auth-api";
+import { nextPathForRole } from "@/lib/redirect";
+import type { Role } from "@/lib/roles";
 import { Icon } from "./icons";
 import { PageHeading } from "./ui";
 import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-form";
 
-/* 登录入口: 停用账号只进入申诉页, 普通用户与开发者进入任务大厅, 审核员与管理员进入管理端。作者: XiKeOx */
+/* 登录入口: 停用账号只进入申诉页, 普通用户与开发者进入任务大厅, 审核员与管理员进入管理端。
+   登录前被拦截的站内路径优先回跳, 超出角色范围的路径回落到角色首页。作者: XiKeOx */
 
 const ROLE_HOME: Record<string, string> = { user: "/tasks", developer: "/tasks", reviewer: "/admin", admin: "/admin" };
 
-export function LoginForm() {
+
+export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
   const router = useRouter();
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +36,11 @@ export function LoginForm() {
     setPending(true);
     try {
       const result = await login(userId.trim(), password);
-      const target = result.restricted ? "/appeal" : result.user.must_change_password ? "/password" : ROLE_HOME[result.user.role] || "/tasks";
+      const target = result.restricted
+        ? "/appeal"
+        : result.user.must_change_password
+          ? "/password" + (nextPathForRole(nextPath, result.user.role as Role) ? "?next=" + encodeURIComponent(nextPathForRole(nextPath, result.user.role as Role)) : "")
+          : nextPathForRole(nextPath, result.user.role as Role) || ROLE_HOME[result.user.role] || "/tasks";
       router.replace(target);
       router.refresh();
     } catch (error) {
@@ -57,6 +65,8 @@ export function LoginForm() {
           <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="arrow" size={18} />{pending ? "正在登录…" : "登录"}</button>
           <p className="form-caption">登录失败时不区分账号不存在与口令错误，请一并核对后重试。</p>
           <p className="form-caption">还没有账号？<Link className="text-button" href="/register">注册普通用户</Link></p>
+          <p className="form-caption">只想先看看？<Link className="text-button" href="/demo">进入演示模式</Link></p>
+          <p className="form-caption">开发者账号？<Link className="text-button" href="/developer/login">前往开发者登录</Link></p>
           <p className="form-caption">账号已被停用？停用账号仍可用学号与口令登录，登录后进入申诉页。</p>
         </div>
       </form>

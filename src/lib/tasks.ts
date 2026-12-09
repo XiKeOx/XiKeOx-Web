@@ -48,7 +48,23 @@ export type DraftErrors = Partial<Record<keyof TaskDraft, string>>;
 export const CAMPUS_LOCATIONS = ["校园快递服务站", "第一教学楼", "第二教学楼", "图书馆", "第一食堂", "第二食堂", "学生公寓1栋", "学生公寓2栋", "学生公寓3栋", "大学生活动中心"];
 export const FRONTEND_AUTHOR = "韩萱宁";
 export const PROJECT_AUTHOR = "XiKeOx";
-export const API_MODE = process.env.NEXT_PUBLIC_API_MODE === "api" ? "api" : "demo";
+
+/* 超时判定只用于提示: 已接单后的任务不受期望送达时间限制, 由双方沟通处理 */
+export const OVERDUE_STATUSES: TaskStatus[] = ["已接单", "进行中", "待确认"];
+export function isOverdue(task: Task, now = Date.now()): boolean {
+  return OVERDUE_STATUSES.includes(task.status) && Number.isFinite(Date.parse(task.expect_time)) && Date.parse(task.expect_time) < now;
+}
+
+/* 剩余与超时文案: 只用于展示, 判定仍以服务端时间与状态为准 */
+export function remainingText(expectTime: string, now = Date.now()): string {
+  const target = Date.parse(expectTime);
+  if (!Number.isFinite(target)) return "";
+  const diff = target - now;
+  if (diff >= 0 && diff < 60000) return "即将到达期望送达时间";
+  const totalMinutes = Math.max(1, Math.round(Math.abs(diff) / 60000));
+  const text = totalMinutes < 60 ? totalMinutes + " 分钟" : Math.floor(totalMinutes / 60) + " 小时 " + (totalMinutes % 60) + " 分钟";
+  return diff >= 0 ? "距期望送达还有 " + text : "已超过期望送达时间 " + text;
+}
 
 export function isParticipant(task: Task, user: User | null) {
   return !!user && (task.publisher_id === user.user_id || task.taker_id === user.user_id);

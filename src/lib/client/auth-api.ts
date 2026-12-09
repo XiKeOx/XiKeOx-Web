@@ -29,12 +29,12 @@ const STATUS_MESSAGES: Record<number, string> = {
   429: "操作过于频繁，请稍后再试",
 };
 
-async function request(path: string, payload: unknown): Promise<unknown> {
+async function request(path: string, payload: unknown, method: "POST" | "PATCH" = "POST"): Promise<unknown> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetch(path, {
-      method: "POST",
+      method,
       credentials: "same-origin",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
@@ -64,10 +64,47 @@ export async function login(userId: string, password: string): Promise<LoginResu
   return { user: data, restricted: restricted || data.status !== "active" };
 }
 
-export async function register(input: { user_id: string; display_name: string; password: string }): Promise<User> {
+/* 注册验证码: 先向邮箱发送一次性验证码, 注册时一并提交 */
+export async function sendRegisterCode(email: string): Promise<void> {
+  await request("/api/auth/register/code", { email });
+}
+
+export async function register(input: { user_id: string; display_name: string; password: string; email?: string; code?: string }): Promise<User> {
   const data = await request("/api/auth/register", input);
   if (!isUser(data)) throw new AuthApiError("注册接口返回格式不符合约定");
   return data;
+}
+
+/* 邮箱变更: 发送新邮箱验证码, 再凭验证码与当前口令提交 */
+export async function sendEmailChangeCode(email: string): Promise<void> {
+  await request("/api/account/email/code", { email });
+}
+
+export async function changeEmail(email: string, code: string, password: string): Promise<string> {
+  const data = await request("/api/account/email", { email, code, password }, "PATCH");
+  const value = data && typeof data === "object" ? (data as { email?: unknown }).email : undefined;
+  if (typeof value !== "string") throw new AuthApiError("邮箱变更接口返回格式不符合约定");
+  return value;
+}
+
+export async function getAccountEmail(): Promise<string | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch("/api/account/email", { credentials: "same-origin", cache: "no-store", signal: controller.signal });
+    const body = await response.json().catch(() => null) as { data?: unknown; message?: unknown } | null;
+    if (!response.ok) {
+      const message = body && typeof body.message === "string" ? body.message : "无法读取邮箱";
+      throw new AuthApiError(message, response.status);
+    }
+    const email = body && body.data && typeof body.data === "object" ? (body.data as { email?: unknown }).email : null;
+    return typeof email === "string" ? email : null;
+  } catch (error) {
+    if (error instanceof AuthApiError) throw error;
+    throw new AuthApiError(controller.signal.aborted ? "请求超时，请稍后重试" : "无法连接服务，请检查网络后重试");
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /* next 为改密后希望回到的站内路径, 由服务端判定是否可用并回传 redirect */

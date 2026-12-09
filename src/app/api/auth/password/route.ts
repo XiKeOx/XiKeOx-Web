@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from "@/lib/server/auth";
 import { writeAudit } from "@/lib/server/audit";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, SESSION_COOKIE_NAME } from "@/lib/server/config";
 import type { Role } from "@/lib/roles";
+import { nextPathForRole } from "@/lib/redirect";
 
 /* 本人修改口令: 校验当前口令后更新摘要, 清除强制改密标记, 仅保留当前会话。作者: XiKeOx */
 
@@ -15,19 +16,15 @@ type PasswordBody = { current_password?: string; new_password?: string; next?: s
 const AUDIT_ACTION = "account.change_password";
 
 const HOME_BY_ROLE: Record<Role, string> = { user: "/tasks", reviewer: "/admin", admin: "/admin", developer: "/tasks" };
-/* 改密后允许回跳的站内前缀, 其余一律回角色首页, 避免被带去任意地址 */
-const RETURNABLE_PREFIXES = ["/tasks", "/my-tasks", "/tickets", "/notifications", "/messages", "/admin", "/appeal"];
-
+/* 回跳规则与登录共用: 白名单前缀加角色收窄, 不匹配时回角色首页 */
 function returnTarget(raw: unknown, role: Role): string {
-  const fallback = HOME_BY_ROLE[role];
-  if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//")) return fallback;
-  const path = raw.split("?")[0];
-  return RETURNABLE_PREFIXES.some(prefix => path === prefix || path.startsWith(prefix + "/")) ? raw : fallback;
+  return nextPathForRole(raw, role) || HOME_BY_ROLE[role];
 }
 
 export async function POST(request: Request) {
   return serve(async () => {
     const user = await requireUser();
+    if (user.role === "developer") throw new ApiError(403, "开发者账号口令只能通过后端配置修改");
     const body = await readJson<PasswordBody>(request);
     const currentPassword = body.current_password || "";
     const newPassword = body.new_password || "";
@@ -36,12 +33,13 @@ export async function POST(request: Request) {
       throw new ApiError(400, "新口令长度须在" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位之间");
     }
     if (currentPassword === newPassword) throw new ApiError(400, "新口令不能与当前口令相同");
-    const stored = await getPool().query("SELECT password_hash FROM users WHERE user_id = $1", [user.user_id]);
+    const stored = await getPool().query("SELECT password_hash, created_at FROM users WHERE user_id = $1", [user.user_id]);
     const storedHash = stored.rows[0]?.password_hash;
-    if (typeof storedHash !== "string" || !(await verifyPassword(currentPassword, storedHash))) {
+    const createdAt = stored.rows[0]?.created_at;
+    if (typeof storedHash !== "string" || !(await verifyPassword(currentPassword, storedHash, createdAt))) {
       throw new ApiError(400, "当前口令不正确");
     }
-    const passwordHash = await hashPassword(newPassword);
+    const passwordHash = await hashPassword(newPassword, createdAt);
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value || "";
     await withClient(async client => {
       await client.query("BEGIN");

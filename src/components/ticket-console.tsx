@@ -8,6 +8,7 @@ import { ROLE_LABELS } from "@/lib/roles";
 import { AdminApiError, AdminNotice, adminRequest, type AdminNoticeState } from "./admin-shell";
 import { Icon } from "./icons";
 import { ConfirmButton, EmptyState } from "./ui";
+import { TaskTimelineList } from "./task-timeline";
 import { TICKET_TYPE_LABELS, TicketThread, targetLabel, type TicketDetail } from "./ticket-shared";
 
 /* 工单处理台: 认领, 内部备注, 公开回复, 要求补充, 处理结论, 转派与关闭。
@@ -63,6 +64,7 @@ function TargetTaskPanel({ ticket, busy, onTakeDown }: {
         <h3>送达凭证</h3>
         {isSafeImageUrl(task.proof_url) ? <Image src={task.proof_url} alt="接单者提交的送达位置凭证" width={900} height={600} unoptimized className="proof-image" /> : <p className="field-error">凭证地址不可用。</p>}
       </div>}
+      <TaskTimelineList events={ticket.target_events ?? []} defaultOpen={false} label="任务处理记录" />
       {takedownable && <div className="admin-reason" style={{ margin: "16px 0 0", maxWidth: "none", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
         <p className="admin-hint">认定举报或争议成立时可直接下架该任务。下架后任务进入已取消，发布者不能重新提交同一任务。</p>
         <label htmlFor="takedown-reason" className="admin-hint">下架原因：必填，最多200字，发布者可见</label>
@@ -127,12 +129,11 @@ export function TicketConsoleView({ id }: { id: string }) {
     if (!canTransfer || staff.length) return;
     let alive = true;
     setStaffError("");
-    adminRequest<unknown>("/api/admin/users?status=active&pageSize=100").then(data => {
+    adminRequest<unknown>("/api/admin/staff").then(data => {
       if (!alive) return;
-      const items = data && typeof data === "object" ? (data as { items?: unknown }).items : null;
-      if (!Array.isArray(items)) throw new Error("账号列表返回格式不符合约定");
+      if (!Array.isArray(data)) throw new Error("处理人候选返回格式不符合约定");
       const candidates: StaffOption[] = [];
-      for (const row of items) {
+      for (const row of data) {
         if (!row || typeof row !== "object") continue;
         const record = row as { user_id?: unknown; display_name?: unknown; role?: unknown };
         if (typeof record.user_id === "string" && typeof record.display_name === "string" && typeof record.role === "string" && record.role !== "user") {

@@ -10,6 +10,7 @@ import { writeAudit } from "./audit";
 import type { Role } from "../roles";
 import type { Task, User } from "../tasks";
 import { getTaskForModeration } from "./tasks-service";
+import { readTaskEvents, type TaskEvent } from "./tasks/events";
 import { isSettingEnabled } from "./settings";
 import {
   COPYABLE_OWN_STATUSES,
@@ -131,6 +132,8 @@ export type TicketDetail = TicketRecord & {
   events: TicketEvent[];
   /* 关联任务的完整字段: 仅处理角色可见, 供下架与争议裁定使用 */
   target_task: Task | null;
+  /* 关联任务的处理记录: 与 target_task 同一可见范围 */
+  target_events: TaskEvent[];
   reopen_count: number;
   permissions: TicketPermissions;
 };
@@ -509,11 +512,14 @@ async function readDetail(client: PoolClient, ticketId: string, actor: User): Pr
   const events = eventsResult.rows.map(row => toEvent(row as EventRow));
   const reopenCount = events.filter(event => event.action === "reopen").length;
   const internal = canViewInternalMessage(actor, record);
+  const targetTask = await loadTargetTask(record, actor);
+  const targetEvents = targetTask && record.target_id ? await readTaskEvents(client, record.target_id) : [];
   return {
     ...record,
     messages: messagesResult.rows.map(row => toMessage(row as MessageRow)),
     events: internal ? events : events.map(event => ({ ...event, detail: null })),
-    target_task: await loadTargetTask(record, actor),
+    target_task: targetTask,
+    target_events: targetEvents,
     reopen_count: reopenCount,
     permissions: buildPermissions(actor, record, reopenCount),
   };
@@ -702,6 +708,10 @@ async function createTicketInternal(input: TicketCreateInput, options: CreateInt
   const body = requireLength(input.body, BODY_MAX_LENGTH, "工单内容");
   if (type === "verify" && !(await isVerifyEnabled())) {
     throw new ApiError(403, "认证申请功能未开启");
+  }
+  /* 维护模式限制普通用户与员工的新建与提交, 申诉入口保持可用, 开发者不受影响 */
+  if (type !== "appeal" && options.actor.role !== "developer" && (await isSettingEnabled("maintenance.enabled"))) {
+    throw new ApiError(503, "系统维护中, 暂时不能提交工单");
   }
   const priority = normalizePriority(type, input.priority, options.actor.role);
   const target = resolveTicketTarget(type, options.requesterId, input.target_type, input.target_id);

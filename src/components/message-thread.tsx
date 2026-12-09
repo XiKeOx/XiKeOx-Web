@@ -41,16 +41,16 @@ const styles = `
 .xm-item{background:#f7f9f5;border:1px solid #edf1e9;border-radius:8px;padding:11px 14px;min-width:0}
 .xm-item.internal{background:#fcf7ea;border-color:#ecdfbf}
 .xm-item.system{background:#f4f6f1;border-color:#e8ece4;text-align:center}
-.xm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10px;color:#9aa38f}
+.xm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:#6b766c}
 .xm-author{color:#54734b;font-weight:600;font-size:11px}
-.xm-tag{border:1px solid #e3d6b3;border-radius:4px;padding:0 6px;font-size:9px;color:#9a7f43}
+.xm-tag{border:1px solid #e3d6b3;border-radius:4px;padding:0 6px;font-size:11px;color:#9a7f43}
 .xm-body{margin-top:6px;font-size:12px;line-height:1.9;color:#4c5c50;white-space:pre-wrap;overflow-wrap:anywhere}
 .xm-item.system .xm-body{color:#8a9781}
 .xm-empty{padding:42px 18px;text-align:center;color:var(--muted);font-size:12px}
 .xm-composer{margin-top:16px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:15px}
 .xm-composer textarea{min-height:88px;font-size:12px}
 .xm-composer-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
-.xm-hint{font-size:10px;color:#9aa38f}
+.xm-hint{font-size:11px;color:#6b766c}
 .xm-error{color:var(--danger);font-size:11px;margin:0 0 12px}
 .xm-link{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
 .xv-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
@@ -59,22 +59,70 @@ const styles = `
 .xv-item:hover{border-color:#b9cdb8}
 .xv-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .xv-top h2{font-size:13px;font-weight:650;overflow-wrap:anywhere}
-.xv-type{border:1px solid var(--border);border-radius:4px;padding:1px 7px;font-size:9px;color:#91a181;white-space:nowrap}
-.xv-count{display:inline-grid;place-items:center;min-width:18px;height:17px;padding:0 5px;border-radius:9px;background:#e8ede4;color:#67805c;font-size:9px;font-weight:600}
-.xv-unread{margin-left:auto;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--danger);color:#fff;font-size:10px;font-weight:600}
-.xv-members{margin-top:6px;font-size:11px;color:#7f8c78;overflow-wrap:anywhere}
-.xv-last{margin-top:8px;font-size:11px;color:#9aa38f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xv-time{margin-top:8px;font-size:10px;color:#a8b1a0}
+.xv-type{border:1px solid var(--border);border-radius:4px;padding:1px 7px;font-size:11px;color:#66735f;white-space:nowrap}
+.xv-count{display:inline-grid;place-items:center;min-width:18px;height:17px;padding:0 5px;border-radius:9px;background:#e8ede4;color:#55704a;font-size:11px;font-weight:600}
+.xv-unread{margin-left:auto;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--danger);color:#fff;font-size:11px;font-weight:600}
+.xv-members{margin-top:6px;font-size:11px;color:#5f6c61;overflow-wrap:anywhere}
+.xv-last{margin-top:8px;font-size:11px;color:#6b766c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xv-time{margin-top:8px;font-size:11px;color:#6b766c}
 .xv-loading{padding:48px 24px;text-align:center;color:var(--muted);font-size:12px}
+.xv-staff{margin-bottom:18px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px 20px}
+.xv-staff h2{font-size:13px;margin-bottom:4px}
+.xv-staff p{font-size:11px;color:#63705f;line-height:1.8}
+.xv-staff-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;margin-top:12px;align-items:end}
+.xv-staff-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.xv-staff-field label{font-size:11px;font-weight:600}
+.xv-staff-field input{font-size:12px}
+.xv-staff-note{margin-top:8px;font-size:11px;color:#6b766c}
+.xv-staff-error{margin-top:8px;font-size:11px;color:var(--danger)}
+@media(max-width:720px){.xv-staff-row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.xm-card{padding:14px}.xm-list{max-height:none}.xv-item{padding:14px}}
 `;
 
 /* 会话列表: 本人参与的任务, 工单与员工会话, 未读数来自服务端聚合 */
+/* 员工会话发起: 仅审核员, 管理员与开发者可见, 只能联系普通用户, 服务端会再次校验 */
+function StaffComposer({ onCreated }: { onCreated: (id: string) => void }) {
+  const [userId, setUserId] = useState("");
+  const [title, setTitle] = useState("");
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function submit() {
+    if (pending) return;
+    if (!userId.trim()) { setMessage("请填写要联系的学号"); return; }
+    setPending(true);
+    setMessage("");
+    try {
+      const created = await request<ConversationSummary>("/api/conversations", { method: "POST", body: JSON.stringify({ target_user_id: userId.trim(), title: title.trim() || undefined }) });
+      if (!created || typeof created.conversation_id !== "string") throw new Error("会话创建返回格式不符合约定");
+      setUserId(""); setTitle("");
+      onCreated(created.conversation_id);
+    } catch (failure) {
+      setMessage(failure instanceof Error ? failure.message : "会话创建未完成，请稍后重试");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <div className="xv-staff">
+    <h2>发起员工会话</h2>
+    <p>账号处置或认证核验需要沟通时，可主动联系普通用户；对方不能主动向员工发起会话。</p>
+    <div className="xv-staff-row">
+      <div className="xv-staff-field"><label htmlFor="staff-target">学号</label><input id="staff-target" value={userId} maxLength={32} disabled={pending} placeholder="如 20230001" onChange={event => setUserId(event.target.value)} /></div>
+      <div className="xv-staff-field"><label htmlFor="staff-title">会话标题<span className="muted">选填</span></label><input id="staff-title" value={title} maxLength={80} disabled={pending} placeholder="如 账号申诉材料核验" onChange={event => setTitle(event.target.value)} /></div>
+      <button className="button primary compact" type="button" disabled={pending || !userId.trim()} onClick={() => void submit()}>{pending ? "正在创建…" : "创建会话"}</button>
+    </div>
+    {message && <p className="xv-staff-error" role="alert">{message}</p>}
+    <p className="xv-staff-note">会话只在站内可见，员工会话同样保留未读与已读位置，不通过站外渠道沟通账号信息。</p>
+  </div>;
+}
+
 export function ConversationInbox() {
   const [items, setItems] = useState<ConversationSummary[]>([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [role, setRole] = useState<string>("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,6 +140,14 @@ export function ConversationInbox() {
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    let alive = true;
+    request<{ role?: string }>("/api/auth/me").then(data => { if (alive && data && typeof data.role === "string") setRole(data.role); }).catch(() => { /* 身份读取失败时不展示员工入口 */ });
+    return () => { alive = false; };
+  }, []);
+
+  const staff = role === "reviewer" || role === "admin" || role === "developer";
+
   return <div>
     <style>{styles}</style>
     <div className="page-heading">
@@ -104,6 +160,7 @@ export function ConversationInbox() {
         <Icon name="refresh" size={16} className={loading ? "spinning" : ""} />刷新
       </button>
     </div>
+    {staff && <StaffComposer onCreated={id => { window.location.assign("/messages/" + encodeURIComponent(id)); }} />}
     {unread > 0 && <div className="xv-toolbar"><span className="xv-count">{unread > 99 ? "99+" : unread}</span><span className="muted" style={{ fontSize: 11 }}>个会话有未读消息，打开会话后自动更新已读位置。</span></div>}
     {error ? <div className="empty-state" role="alert">
       <span className="empty-icon"><Icon name="info" size={30} /></span>

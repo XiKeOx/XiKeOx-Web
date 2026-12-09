@@ -1,17 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/server/config";
+import { safeNextPath } from "@/lib/redirect";
 
 /* 页面级乐观登录校验: 只检查会话 Cookie 是否存在, 不查询数据库, 真实鉴权仍由页面布局与接口完成。
-   命中即为需要登录的页面, 未登录统一跳转登录入口。作者: XiKeOx */
+   命中即为需要登录的页面, 未登录统一跳转登录入口。演示入口 /demo 不在此范围。作者: XiKeOx */
 
 /* 与 src/app/(user)/layout.tsx 约定的原始路径请求头, 供强制改密与角色跳转判定 */
 const PATH_HEADER = "x-xikeox-path";
 
+
 export function proxy(request: NextRequest) {
   if (!request.cookies.has(SESSION_COOKIE_NAME)) {
     const login = request.nextUrl.clone();
+    /* 客户端导航会附带 _rsc 缓存参数, 回跳路径不需要保留 */
+    const search = new URLSearchParams(request.nextUrl.searchParams);
+    search.delete("_rsc");
+    const target = safeNextPath(request.nextUrl.pathname + (search.toString() ? "?" + search.toString() : ""));
     login.pathname = "/login";
-    login.search = "";
+    login.search = target ? "?next=" + encodeURIComponent(target) : "";
     return NextResponse.redirect(login);
   }
   /* 客户端导航会附带 _rsc 缓存参数, 回跳路径不需要保留 */
@@ -35,6 +41,8 @@ export const config = {
     "/notifications/:path*",
     "/messages",
     "/messages/:path*",
+    "/profile",
+    "/profile/:path*",
     "/admin",
     "/admin/:path*",
   ],

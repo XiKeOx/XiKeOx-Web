@@ -12,15 +12,31 @@ DO $$ BEGIN CREATE TYPE task_status_enum AS ENUM ('待审核', '待接单', '已
 CREATE TABLE IF NOT EXISTS users (
   user_id              VARCHAR(32)  PRIMARY KEY,
   display_name         VARCHAR(40)  NOT NULL,
+  email                VARCHAR(120),
   password_hash        VARCHAR(255) NOT NULL,
   role                 system_role_enum NOT NULL DEFAULT 'user',
   status               user_status_enum NOT NULL DEFAULT 'active',
   verified             BOOLEAN      NOT NULL DEFAULT TRUE,
   must_change_password BOOLEAN      NOT NULL DEFAULT FALSE,
-  created_at           TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  created_at           TIMESTAMPTZ(0) NOT NULL DEFAULT now(),
   updated_at           TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
-COMMENT ON TABLE users IS '平台用户表: 学号即登录账号, role 为四类系统角色, status 为账号状态, 开发者创建的账号需首次登录改密';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email_lower ON users (lower(email)) WHERE email IS NOT NULL;
+COMMENT ON TABLE users IS '平台用户表: 学号即登录账号, email 为可选绑定邮箱, role 为四类系统角色, status 为账号状态, 开发者创建的账号需首次登录改密';
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+  verification_id BIGSERIAL PRIMARY KEY,
+  email           VARCHAR(120) NOT NULL,
+  purpose         VARCHAR(16) NOT NULL,
+  user_id         VARCHAR(32),
+  code_hash       VARCHAR(255) NOT NULL,
+  attempts        SMALLINT NOT NULL DEFAULT 0,
+  expires_at      TIMESTAMPTZ NOT NULL,
+  consumed_at     TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_email_verifications_lookup ON email_verifications (email, purpose, created_at DESC);
+COMMENT ON TABLE email_verifications IS '邮箱验证码: 注册与邮箱变更各用一次, 验证码只保存摘要, 有过期时间与尝试次数';
 
 CREATE TABLE IF NOT EXISTS sessions (
   token      VARCHAR(64) PRIMARY KEY,
@@ -118,6 +134,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   read_at         TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications (recipient_id, is_read, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_notifications_dedupe ON notifications (recipient_id, event_key, ref_type, ref_id) NULLS NOT DISTINCT;
 
 CREATE TABLE IF NOT EXISTS conversations (
   conversation_id VARCHAR(64) PRIMARY KEY,
@@ -171,6 +188,34 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 COMMENT ON TABLE settings IS '系统设置表: 功能开关与维护模式, 仅开发者可写';
+
+CREATE TABLE IF NOT EXISTS task_events (
+  event_id    BIGSERIAL   PRIMARY KEY,
+  order_id    VARCHAR(64) NOT NULL REFERENCES tasks (order_id) ON DELETE CASCADE,
+  actor_id    VARCHAR(32),
+  action      VARCHAR(32) NOT NULL,
+  from_status VARCHAR(16),
+  to_status   VARCHAR(16),
+  detail      JSONB,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_task_events_order ON task_events (order_id, created_at);
+COMMENT ON TABLE task_events IS '任务事件表: 发布, 审核, 接单, 进度, 确认, 取消与超时下架的事件记录';
+
+CREATE TABLE IF NOT EXISTS task_reviews (
+  review_id     BIGSERIAL   PRIMARY KEY,
+  order_id      VARCHAR(64) NOT NULL REFERENCES tasks (order_id) ON DELETE CASCADE,
+  reviewer_id   VARCHAR(32) NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+  reviewee_id   VARCHAR(32) NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+  reviewer_role VARCHAR(16) NOT NULL,
+  rating        SMALLINT    NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  tags          TEXT[]      NOT NULL DEFAULT '{}',
+  comment       VARCHAR(200),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT uk_task_reviews_reviewer UNIQUE (order_id, reviewer_id)
+);
+CREATE INDEX IF NOT EXISTS idx_task_reviews_reviewee ON task_reviews (reviewee_id, created_at DESC);
+COMMENT ON TABLE task_reviews IS '任务互评表: 已完成任务由发布者与接单者各评一次, 评价不可修改';
 
 CREATE TABLE IF NOT EXISTS schema_migrations (
   version    TEXT PRIMARY KEY,

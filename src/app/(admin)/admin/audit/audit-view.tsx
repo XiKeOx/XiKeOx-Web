@@ -18,6 +18,8 @@ const ACTION_LABELS: Record<string, string> = {
   "account.status_change": "变更账号状态",
   "account.reset_password": "重置口令",
   "account.revoke_sessions": "强制下线",
+  "account.email_change": "修改邮箱",
+  "task.review.create": "提交任务互评",
   "task.force-cancel": "强制取消任务",
   "task.delete": "软删除任务",
 };
@@ -111,7 +113,7 @@ export function AuditView({ actor }: { actor: User }) {
       </div>
       {loadError ? <div className="admin-error"><Icon name="info" size={17} /><span>{loadError}</span><button type="button" className="text-button" onClick={() => void load()}>重试</button></div>
         : <div className="admin-table-wrap"><table className="admin-table">
-        <thead><tr><th>时间</th><th>操作者</th><th>角色</th><th>动作</th><th>对象</th><th>详情</th></tr></thead>
+        <thead><tr><th scope="col">时间</th><th scope="col">操作者</th><th scope="col">角色</th><th scope="col">动作</th><th scope="col">对象</th><th scope="col">详情</th></tr></thead>
         <tbody>
           {loading ? <tr><td colSpan={6} className="admin-empty">正在加载审计记录</td></tr>
             : rows.length === 0 ? <tr><td colSpan={6} className="admin-empty">没有符合条件的审计记录</td></tr>

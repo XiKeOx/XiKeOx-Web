@@ -7,6 +7,7 @@ import { ORDER_ID_PREFIX, ORDER_ID_RANDOM_BYTES } from "./config";
 import { canUseBusiness } from "../roles";
 import { TASK_STATUS, validateDraft, type Task, type TaskDraft, type TaskStatus, type TaskType, type User } from "../tasks";
 import { parseTaskDraft } from "./tasks/validation";
+import { recordTaskEvent, type TaskEventAction } from "./tasks/events";
 import { safeNotifyEvent } from "./notify-events";
 import { ensureTaskConversation } from "./message-service";
 import { isSettingEnabled } from "./settings";
@@ -152,7 +153,7 @@ export async function listTasks(scope: "market" | "mine", user: User): Promise<T
   if (scope === "market" && !canUseBusiness(user.role)) throw new ApiError(403, "审核员与管理员不参与任务大厅");
   const pool = getPool();
   const result = scope === "market"
-    ? await pool.query(SELECT_TASK_LIST + " WHERE t.status = $1 ORDER BY t.created_at DESC LIMIT 200", [S.open])
+    ? await pool.query(SELECT_TASK_LIST + " WHERE t.status = $1 AND t.expect_time > now() ORDER BY t.created_at DESC LIMIT 200", [S.open])
     : await pool.query(SELECT_TASK_LIST + " WHERE t.publisher_id = $1 OR t.taker_id = $2 ORDER BY t.updated_at DESC LIMIT 200", [user.user_id, user.user_id]);
   return (result.rows as unknown as TaskRow[]).map(row => viewTask(row, user));
 }
@@ -165,6 +166,20 @@ export async function getTaskView(id: string, user: User): Promise<Task> {
 }
 
 /* 审核与处置场景: 审核员处理举报或争议时需查看目标任务完整内容, 不受任务状态限制 */
+/* 参与方联系对方: 复用任务会话, 首次进入时建立发布者与接单者的会话 */
+export async function openTaskConversation(id: string, user: User): Promise<{ conversation_id: string }> {
+  requireActive(user);
+  const result = await getPool().query("SELECT order_id, title, status, publisher_id, taker_id FROM tasks WHERE order_id = $1", [id]);
+  const row = result.rows[0] as { order_id: string; title: string; status: TaskStatus; publisher_id: string; taker_id: string | null } | undefined;
+  if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
+  if (row.publisher_id !== user.user_id && row.taker_id !== user.user_id) {
+    throw new ApiError(403, "只有任务参与方可以联系对方");
+  }
+  if (!row.taker_id) throw new ApiError(409, "任务还没有接单者，暂时无法联系对方");
+  const conversationId = await ensureTaskConversation(row.order_id, row.publisher_id, row.taker_id, "任务会话 " + row.title);
+  return { conversation_id: conversationId };
+}
+
 export async function getTaskForModeration(id: string, user: User): Promise<Task> {
   if (user.status !== "active" || (user.role !== "reviewer" && user.role !== "admin" && user.role !== "developer")) {
     throw new ApiError(403, "无权查看任务审核信息");
@@ -187,16 +202,22 @@ export async function createTask(draft: TaskDraft, user: User): Promise<Task> {
   const orderId = ORDER_ID_PREFIX + randomBytes(ORDER_ID_RANDOM_BYTES).toString("hex").toUpperCase();
   const reviewEnabled = await isSettingEnabled("feature.task.review");
   const initialStatus = reviewEnabled ? S.pendingReview : S.open;
-  try {
-    /* 前置审核开启时进入待审核, 关闭时直接进入任务大厅 */
-    await getPool().query(
-      "INSERT INTO tasks (order_id, title, order_type, publisher_id, pickup_location, delivery_location, expect_time, fee, item_note, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
-      [orderId, title, safe.order_type, user.user_id, safe.pickup_location, safe.delivery_location, expectTime, safe.fee, itemNote, initialStatus],
-    );
-  } catch (error) {
-    if ((error as { code?: string }).code === "23505") throw new ApiError(409, "任务编号生成冲突，请重试");
-    throw error;
-  }
+  await withClient(async client => {
+    await client.query("BEGIN");
+    try {
+      /* 前置审核开启时进入待审核, 关闭时直接进入任务大厅; 事件与任务同事务写入 */
+      await client.query(
+        "INSERT INTO tasks (order_id, title, order_type, publisher_id, pickup_location, delivery_location, expect_time, fee, item_note, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        [orderId, title, safe.order_type, user.user_id, safe.pickup_location, safe.delivery_location, expectTime, safe.fee, itemNote, initialStatus],
+      );
+      await recordTaskEvent({ orderId, actorId: user.user_id, action: "create", toStatus: initialStatus, detail: { review: reviewEnabled } }, client);
+      await client.query("COMMIT");
+    } catch (error) {
+      try { await client.query("ROLLBACK"); } catch { /* 回滚失败时仅保留原异常 */ }
+      if ((error as { code?: string }).code === "23505") throw new ApiError(409, "任务编号生成冲突，请重试");
+      throw error;
+    }
+  });
   if (reviewEnabled) {
     await safeNotifyEvent("task.submitted", { title: "新任务待审核", body: "任务「" + title + "」已提交, 等待审核", refType: "task", refId: orderId }, { publisherId: user.user_id, operatorId: user.user_id });
   }
@@ -210,6 +231,8 @@ async function claimRejection(client: PoolClient, id: string, user: User): Promi
   if (!row) return new ApiError(404, "任务不存在或已经移除，请刷新后重试");
   if (row.publisher_id === user.user_id) return new ApiError(403, "不能接取自己发布的任务");
   if (row.taker_id === user.user_id) return new ApiError(409, "你已经接取了该任务");
+  /* 超过期望送达时间的任务不再允许接单, 由超时治理自动下架 */
+  if (row.status === S.open && row.expect_time.getTime() <= Date.now()) return new ApiError(409, "任务已超过期望送达时间，无法接单");
   return new ApiError(409, "任务状态已变化，请刷新后重试");
 }
 
@@ -222,10 +245,11 @@ export async function claimTask(id: string, user: User): Promise<Task> {
     await client.query("BEGIN");
     try {
       const updated = await client.query(
-        "UPDATE tasks SET taker_id = $1, status = $2, updated_at = now() WHERE order_id = $3 AND status = $4 AND taker_id IS NULL AND publisher_id <> $5 RETURNING order_id",
+        "UPDATE tasks SET taker_id = $1, status = $2, updated_at = now() WHERE order_id = $3 AND status = $4 AND taker_id IS NULL AND publisher_id <> $5 AND expect_time > now() RETURNING order_id",
         [user.user_id, S.claimed, id, S.open, user.user_id],
       );
       if (updated.rowCount === 0) throw await claimRejection(client, id, user);
+      await recordTaskEvent({ orderId: id, actorId: user.user_id, action: "claim", fromStatus: S.open, toStatus: S.claimed }, client);
       /* 同一事务内读回本次变更, 避免把另一请求的结果当作本次响应 */
       const detail = await client.query<TaskRow>(SELECT_TASK + " WHERE t.order_id = $1", [id]);
       const claimed = viewTask(detail.rows[0], user);
@@ -250,6 +274,7 @@ async function transitionTask(
   guard: (row: TaskRow) => void,
   setClause: string,
   params: unknown[],
+  event: { action: TaskEventAction; toStatus: TaskStatus; detail?: Record<string, unknown> },
 ): Promise<Task> {
   requireActive(user);
   return withClient(async client => {
@@ -261,7 +286,9 @@ async function transitionTask(
       const row = locked.rows[0] as TaskRow | undefined;
       if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
       guard(row);
+      const fromStatus = row.status;
       await client.query("UPDATE tasks SET " + setClause + ", updated_at = now() WHERE order_id = $" + (params.length + 1), [...params, id]);
+      await recordTaskEvent({ orderId: id, actorId: user.user_id, action: event.action, fromStatus, toStatus: event.toStatus, detail: event.detail }, client);
       /* 在释放行锁前读取本次变更结果, 避免把另一请求的新状态作为本次响应返回 */
       const updated = await client.query<TaskRow>(SELECT_TASK + " WHERE t.order_id = $1", [id]);
       const task = viewTask(updated.rows[0], user);
@@ -278,7 +305,7 @@ export async function startTask(id: string, user: User): Promise<Task> {
   const task = await transitionTask(id, user, row => {
     if (row.taker_id !== user.user_id) throw new ApiError(403, "只有接单者可以开始配送");
     if (row.status !== S.claimed) throw new ApiError(409, "任务状态已变化，请刷新后重试");
-  }, "status = $1", [S.running]);
+  }, "status = $1", [S.running], { action: "start", toStatus: S.running });
   await safeNotifyEvent("task.delivery_started", { title: "任务开始配送", body: "任务「" + task.title + "」已开始配送", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   return task;
 }
@@ -288,7 +315,7 @@ export async function deliverTask(id: string, user: User, proofDataUrl: string):
   const task = await transitionTask(id, user, row => {
     if (row.taker_id !== user.user_id) throw new ApiError(403, "只有接单者可以提交送达凭证");
     if (row.status !== S.running) throw new ApiError(409, "任务状态已变化，请刷新后重试");
-  }, "status = $1, proof_url = $2", [S.awaitingConfirm, proofDataUrl]);
+  }, "status = $1, proof_url = $2", [S.awaitingConfirm, proofDataUrl], { action: "deliver", toStatus: S.awaitingConfirm, detail: { proof: true } });
   await safeNotifyEvent("task.delivered", { title: "收到送达凭证", body: "任务「" + task.title + "」已提交送达凭证, 请及时确认", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   return task;
 }
@@ -298,7 +325,7 @@ export async function confirmTask(id: string, user: User): Promise<Task> {
     if (row.publisher_id !== user.user_id) throw new ApiError(403, "只有发布者可以确认完成");
     if (row.status !== S.awaitingConfirm) throw new ApiError(409, "任务状态已变化，请刷新后重试");
     if (!row.proof_url) throw new ApiError(409, "缺少送达凭证，暂时无法确认完成");
-  }, "status = $1", [S.done]);
+  }, "status = $1", [S.done], { action: "confirm", toStatus: S.done });
   await safeNotifyEvent("task.confirmed", { title: "任务已完成", body: "任务「" + task.title + "」已由发布者确认完成", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   return task;
 }
@@ -314,12 +341,12 @@ export async function cancelTask(id: string, user: User, reason: string): Promis
     if ((owner || taker) && row.status === S.claimed) return;
     if (!owner && !taker) throw new ApiError(403, "只有任务参与者可以取消任务");
     throw new ApiError(409, "当前任务状态不允许取消，请刷新后检查任务状态");
-  }, "status = $1, cancel_reason = $2, cancel_by = $3", [S.cancelled, trimmed, user.user_id]);
+  }, "status = $1, cancel_reason = $2, cancel_by = $3", [S.cancelled, trimmed, user.user_id], { action: "cancel", toStatus: S.cancelled, detail: { reason: trimmed } });
   await safeNotifyEvent("task.cancelled", { title: "任务已取消", body: "任务「" + task.title + "」已取消", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   return task;
 }
 
-/* 被驳回任务的修改与重新提交: 校验与发布一致, 成功后回到待审核并清空上次审核结论 */
+/* 待审核任务的修正与被驳回任务的重新提交: 校验与发布一致, 修改后统一回到待审核并清空上次审核结论 */
 export async function updateRejectedTask(id: string, draft: TaskDraft, user: User): Promise<Task> {
   const safe = parseTaskDraft(draft);
   const first = Object.values(validateDraft(safe))[0];
@@ -327,13 +354,18 @@ export async function updateRejectedTask(id: string, draft: TaskDraft, user: Use
   const title = safe.title.trim();
   const itemNote = (safe.item_note || "").trim() || null;
   const expectTime = new Date(Date.parse(safe.expect_time));
+  let previousStatus: TaskStatus = S.rejected;
   const task = await transitionTask(id, user, row => {
+    previousStatus = row.status;
     if (row.publisher_id !== user.user_id) throw new ApiError(403, "只有发布者可以修改任务");
-    if (row.status !== S.rejected) throw new ApiError(409, "只有审核驳回的任务可以修改后重新提交");
+    if (row.status !== S.rejected && row.status !== S.pendingReview) throw new ApiError(409, "只有待审核或已被驳回的任务可以修改");
   }, "title = $1, order_type = $2, pickup_location = $3, delivery_location = $4, expect_time = $5, fee = $6, item_note = $7, status = $8, review_note = NULL, reviewed_by = NULL, reviewed_at = NULL", [
     title, safe.order_type, safe.pickup_location, safe.delivery_location, expectTime, safe.fee, itemNote, S.pendingReview,
-  ]);
-  await safeNotifyEvent("task.submitted", { title: "新任务待审核", body: "任务「" + title + "」已重新提交, 等待审核", refType: "task", refId: task.order_id }, { publisherId: user.user_id, operatorId: user.user_id });
+  ], { action: "update", toStatus: S.pendingReview, detail: { resubmitted: previousStatus === S.rejected } });
+  /* 已驳回任务重新提交时通知审核队列, 待审核期间的修正不重复提醒 */
+  if (previousStatus === S.rejected) {
+    await safeNotifyEvent("task.submitted", { title: "新任务待审核", body: "任务「" + title + "」已重新提交, 等待审核", refType: "task", refId: task.order_id, dedupeKey: String(Date.now()) }, { publisherId: user.user_id, operatorId: user.user_id });
+  }
   return task;
 }
 
@@ -393,6 +425,7 @@ async function adminCancel(
         "UPDATE tasks SET status = $1, cancel_reason = $2, cancel_by = $3, updated_at = now() WHERE order_id = $4",
         [S.cancelled, trimmed, actor.user_id, id],
       );
+      await recordTaskEvent({ orderId: id, actorId: actor.user_id, action: "cancel", fromStatus: row.status, toStatus: S.cancelled, detail: { reason: trimmed, admin: true } }, client);
       await writeAudit({
         actorId: actor.user_id,
         actorRole: actor.role,

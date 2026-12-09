@@ -154,7 +154,7 @@ export function TicketInboxView() {
           ? <div className="admin-empty">该筛选下没有工单。</div>
           : <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>编号</th><th>类型</th><th>标题</th><th>状态</th><th>优先级</th><th>提交人</th><th>处理人</th><th>更新时间</th><th>操作</th></tr></thead>
+                <thead><tr><th scope="col">编号</th><th scope="col">类型</th><th scope="col">标题</th><th scope="col">状态</th><th scope="col">优先级</th><th scope="col">提交人</th><th scope="col">处理人</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead>
                 <tbody>{items.map(item => <tr key={item.ticket_id}>
                   <td><span className="admin-id">{item.ticket_id}</span></td>
                   <td>{TICKET_TYPE_LABELS[item.type]}</td>

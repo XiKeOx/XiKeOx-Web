@@ -7,6 +7,7 @@ import { STAFF_ROLES } from "../roles";
 import type { TaskStatus, TaskType } from "../tasks";
 import { validateTaskId } from "./tasks/validation";
 import { safeNotifyEvent } from "./notify-events";
+import { recordTaskEvent } from "./tasks/events";
 
 /* 审核服务: 审核队列, 审核判定与违规任务下架。判定与下架都在事务内锁定任务行, 并同事务写审计。作者: XiKeOx */
 
@@ -28,6 +29,9 @@ export type ReviewTask = {
   expect_time: string;
   fee: number;
   item_note: string | null;
+  /* 发布者信用: 无评价时评分为 null, 审核端据此判断账号历史 */
+  publisher_rating: number | null;
+  publisher_review_count: number;
   status: TaskStatus;
   reviewed_by: string | null;
   reviewed_by_name: string | null;
@@ -51,6 +55,8 @@ type ReviewRow = QueryResultRow & {
   expect_time: Date;
   fee: string;
   item_note: string | null;
+  publisher_rating: number | null;
+  publisher_review_count: number;
   status: TaskStatus;
   reviewed_by: string | null;
   reviewed_by_name: string | null;
@@ -61,7 +67,9 @@ type ReviewRow = QueryResultRow & {
 };
 
 const REVIEW_COLUMNS =
-  "t.order_id, t.title, t.order_type, t.publisher_id, p.display_name AS publisher_name, p.verified AS publisher_verified, t.taker_id, k.display_name AS taker_name, t.pickup_location, t.delivery_location, t.expect_time, t.fee, t.item_note, t.status, t.reviewed_by, r.display_name AS reviewed_by_name, t.review_note, t.reviewed_at, t.created_at, t.updated_at";
+  "t.order_id, t.title, t.order_type, t.publisher_id, p.display_name AS publisher_name, p.verified AS publisher_verified, t.taker_id, k.display_name AS taker_name, t.pickup_location, t.delivery_location, t.expect_time, t.fee, t.item_note, t.status, t.reviewed_by, r.display_name AS reviewed_by_name, t.review_note, t.reviewed_at, t.created_at, t.updated_at,"
+  + " (SELECT avg(rating)::float FROM task_reviews WHERE reviewee_id = t.publisher_id) AS publisher_rating,"
+  + " (SELECT count(*)::int FROM task_reviews WHERE reviewee_id = t.publisher_id) AS publisher_review_count";
 
 const REVIEW_SOURCE =
   " FROM tasks t JOIN users p ON p.user_id = t.publisher_id LEFT JOIN users k ON k.user_id = t.taker_id LEFT JOIN users r ON r.user_id = t.reviewed_by";
@@ -85,6 +93,8 @@ function toReviewTask(row: ReviewRow): ReviewTask {
     expect_time: row.expect_time.toISOString(),
     fee: Number(row.fee),
     item_note: row.item_note ?? null,
+    publisher_rating: row.publisher_rating === null || row.publisher_rating === undefined ? null : Number(row.publisher_rating),
+    publisher_review_count: Number(row.publisher_review_count ?? 0),
     status: row.status,
     reviewed_by: row.reviewed_by ?? null,
     reviewed_by_name: row.reviewed_by_name ?? null,
@@ -129,40 +139,52 @@ export async function listReviewQueue(actor: SessionUser, filter: unknown): Prom
 export const REVIEW_DECISIONS = ["approve", "reject"] as const;
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 
-export type ReviewDecisionInput = { decision?: unknown; note?: unknown };
+export type ReviewDecisionInput = { decision?: unknown; note?: unknown; expected_updated_at?: unknown };
 
 /* 结论与意见: 通过与驳回都必须写明审核意见, 意见长度与任务表列宽一致 */
-function parseDecision(input: ReviewDecisionInput): { decision: ReviewDecision; note: string } {
+function parseDecision(input: ReviewDecisionInput): { decision: ReviewDecision; note: string; expectedUpdatedAt: string } {
   const decision = input?.decision;
   if (decision !== "approve" && decision !== "reject") throw new ApiError(400, "审核结论只能是 approve 或 reject");
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (!note) throw new ApiError(400, "请填写审核意见");
   if (note.length > 200) throw new ApiError(400, "审核意见不能超过200字");
-  return { decision, note };
+  const expectedUpdatedAt = typeof input.expected_updated_at === "string" ? input.expected_updated_at.trim() : "";
+  /* 版本必填: 判定必须基于审核员看到的那一版内容, 缺省即拒绝, 避免协议层留后门 */
+  if (!expectedUpdatedAt) throw new ApiError(400, "审核请求缺少任务版本, 请刷新审核队列后重试");
+  return { decision, note, expectedUpdatedAt };
 }
 
 /* 审核判定: 只有待审核任务可判定, 通过进入待接单, 驳回进入已驳回并保留意见供发布者修改后重新提交 */
 export async function decideReviewTask(actor: SessionUser, rawId: string, input: ReviewDecisionInput): Promise<ReviewTask> {
   assertReviewer(actor);
   const id = validateTaskId(rawId);
-  const { decision, note } = parseDecision(input ?? {});
+  const { decision, note, expectedUpdatedAt } = parseDecision(input ?? {});
   const targetStatus: TaskStatus = decision === "approve" ? "待接单" : "已驳回";
   const task = await withClient(async client => {
     await client.query("BEGIN");
     try {
-      const locked = await client.query<{ order_id: string; title: string; status: TaskStatus; publisher_id: string }>(
-        "SELECT order_id, title, status, publisher_id FROM tasks WHERE order_id = $1 FOR UPDATE",
+      const locked = await client.query<{ order_id: string; title: string; status: TaskStatus; publisher_id: string; expect_time: Date; updated_at: Date }>(
+        "SELECT order_id, title, status, publisher_id, expect_time, updated_at FROM tasks WHERE order_id = $1 FOR UPDATE",
         [id],
       );
       const row = locked.rows[0];
       if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
       if (row.status !== "待审核") throw new ApiError(409, "任务已不在待审核队列，请刷新后重试");
+      /* 队列里看到的内容与当前内容一致才能判定, 防止发布者在待审核期间修改后批准了没看过的版本 */
+      if (expectedUpdatedAt && row.updated_at.toISOString() !== expectedUpdatedAt) {
+        throw new ApiError(409, "任务内容已更新, 请刷新审核队列后重新审核");
+      }
+      /* 期望送达时间已过的任务通过后会立即被超时治理下架, 这里直接要求驳回 */
+      if (decision === "approve" && row.expect_time.getTime() <= Date.now()) {
+        throw new ApiError(409, "任务期望送达时间已过, 请驳回并让发布者修改后重新提交");
+      }
       /* 状态条件写进同一条 UPDATE: 行锁之外再以当前状态兜底, 防止并发下重复判定 */
       const updatedRow = await client.query(
         "UPDATE tasks SET status = $1, reviewed_by = $2, reviewed_at = now(), review_note = $3, updated_at = now() WHERE order_id = $4 AND status = '待审核'",
         [targetStatus, actor.user_id, note, id],
       );
       if (!updatedRow.rowCount) throw new ApiError(409, "任务已不在待审核队列，请刷新后重试");
+      await recordTaskEvent({ orderId: id, actorId: actor.user_id, action: decision === "approve" ? "review.approve" : "review.reject", fromStatus: "待审核", toStatus: targetStatus, detail: { note } }, client);
       await writeAudit(
         {
           actorId: actor.user_id,
@@ -182,7 +204,7 @@ export async function decideReviewTask(actor: SessionUser, rawId: string, input:
       throw error;
     }
   });
-  await safeNotifyEvent("task.reviewed", { title: "任务审核有结果", body: "任务「" + task.title + "」审核结果: " + task.status, refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, operatorId: actor.user_id });
+  await safeNotifyEvent("task.reviewed", { title: "任务审核有结果", body: "任务「" + task.title + "」审核结果: " + task.status, refType: "task", refId: task.order_id, dedupeKey: String(Date.now()) }, { publisherId: task.publisher_id, operatorId: actor.user_id });
   return task;
 }
 
@@ -213,6 +235,7 @@ export async function takeDownTask(actor: SessionUser, rawId: string, input: Tak
         [reason, actor.user_id, id, row.status],
       );
       if (!updatedRow.rowCount) throw new ApiError(409, "任务状态已变更，请刷新后重试");
+      await recordTaskEvent({ orderId: id, actorId: actor.user_id, action: "review.takedown", fromStatus: row.status, toStatus: "已取消", detail: { reason } }, client);
       await writeAudit(
         {
           actorId: actor.user_id,

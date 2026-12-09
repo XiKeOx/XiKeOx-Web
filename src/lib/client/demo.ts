@@ -97,7 +97,7 @@ export function createDemoTask(draft: TaskDraft, user: User): DemoTask {
   state.tasks.unshift(task); saveDemo(state); return task;
 }
 
-/* 被驳回任务修改后重新提交: 仅发布者, 状态回到待审核并清空驳回结论 */
+/* 待审核任务修正与被驳回任务重新提交: 仅发布者, 状态保持或回到待审核并清空驳回结论 */
 export function resubmitDemoTask(id: string, draft: TaskDraft, user: User): DemoTask {
   if (!canPublishTask(user)) throw new Error("当前账号不能发布任务，请使用普通用户或开发者身份");
   const errors = validateDraft(draft);
@@ -106,7 +106,7 @@ export function resubmitDemoTask(id: string, draft: TaskDraft, user: User): Demo
   const task = state.tasks.find(item => item.order_id === id);
   if (!task) throw new Error("任务不存在或已经移除，请刷新后重试");
   if (task.publisher_id !== user.user_id) throw new Error("只有发布者可以修改并重新提交任务");
-  if (task.status !== "已驳回") throw new Error("只有被驳回的任务可以重新提交，请刷新后检查任务状态");
+  if (task.status !== "已驳回" && task.status !== "待审核") throw new Error("只有待审核或已被驳回的任务可以修改，请刷新后检查任务状态");
   task.title = draft.title.trim();
   task.order_type = draft.order_type;
   task.pickup_location = draft.pickup_location;

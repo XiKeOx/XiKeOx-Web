@@ -147,7 +147,7 @@ export function targetLabel(summary: TicketSummary | TicketDetail): string {
 
 const listStyle: CSSProperties = { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 11 };
 
-const systemStyle: CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 7, padding: "9px 13px", borderRadius: 8, background: "#f4f6f1", border: "1px dashed #dde4d7", color: "#7b8a74", fontSize: 11 };
+const systemStyle: CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 7, padding: "9px 13px", borderRadius: 8, background: "#f4f6f1", border: "1px dashed #dde4d7", color: "#5f6b60", fontSize: 11 };
 
 /* 消息与事件: 公开消息按对话展示, 内部备注单独着色, 系统事件与流转记录只读 */
 export function TicketThread({ messages, events }: { messages: TicketMessage[]; events: TicketEvent[] }) {
@@ -174,7 +174,7 @@ function MessageItem({ message }: { message: TicketMessage }) {
   }
   const internal = message.visibility === "internal";
   return <li style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 15px", border: internal ? "1px dashed #d9b98a" : "1px solid var(--border)", borderRadius: 10, background: internal ? "#fffaf0" : "#fff" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 10, color: "var(--muted)" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 11, color: "var(--muted)" }}>
       <span>{message.author_name || "系统"}{internal ? " · 内部备注" : ""}</span>
       <time dateTime={message.created_at}>{formatDate(message.created_at)}</time>
     </div>
