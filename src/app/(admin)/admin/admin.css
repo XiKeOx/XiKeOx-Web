@@ -554,8 +554,9 @@
     height: 140px;
     gap: 6px;
   }
+  /* 窄屏柱状图无法容纳"任务 / 工单"数值, 隐藏后保留图表容器上的 aria-label */
   .admin-trend-values {
-    font-size: 11px;
+    display: none;
   }
 }
 

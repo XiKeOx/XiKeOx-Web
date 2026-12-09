@@ -20,19 +20,13 @@ const links: { href: string; label: string; icon: IconName }[] = [
 
 export function DemoShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { user, loading, pending, toast, dismissToast, switchUser, reset } = useTasks();
+  const { user, loading, error, refreshing, pending, toast, dismissToast, switchUser, refresh, reset } = useTasks();
   const active = (href: string) => href === "/demo" ? pathname === "/demo" || /^\/demo\/tasks\/(?!new)[^/]+$/.test(pathname) : pathname === href || pathname.startsWith(href + "/");
   return <div className="app-frame">
     <aside className="sidebar">
       <Link href="/demo" className="brand" aria-label="西科牛演示，回到任务大厅"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>演示模式</small></span></Link>
       <p className="nav-caption">演示流程</p>
       <nav aria-label="演示导航">{links.map(item => <Link key={item.href} href={item.href} className={"nav-item " + (active(item.href) ? "selected" : "")} aria-current={active(item.href) ? "page" : undefined}><Icon name={item.icon} />{item.label}{active(item.href) && <span className="nav-dot" />}</Link>)}</nav>
-      <div className="sidebar-note"><span className="note-icon"><Icon name="info" size={25} /></span><h2>只用来看流程。</h2><p>演示数据保存在当前浏览器，<br />不会写入平台，也不影响正式账号。</p><span className="note-line" /></div>
-      <div className="sidebar-bottom">
-        <Link href="/login" className="nav-item"><Icon name="back" />返回正式入口</Link>
-        <ConfirmButton className="reset-button" disabled={!!pending} onConfirm={reset} confirmText="确认清除演示记录">重置演示数据</ConfirmButton>
-        <span className="sidebar-version">演示数据 · 非真实任务</span>
-      </div>
     </aside>
     <div className="main-frame">
       <header className="topbar">
@@ -43,10 +37,19 @@ export function DemoShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="content-area">
-        <div className="demo-banner"><Icon name="info" size={16} /><span>演示模式：任务与身份均为示例，数据仅保存在此浏览器。需要真实账号、审核与工单请返回正式入口。</span></div>
-        {children}
+        <div className="demo-banner" role="note">
+          <Icon name="info" size={16} />
+          <p>任务与身份均为示例，数据只保存在此浏览器，不会写入平台。</p>
+          <div className="demo-banner-actions">
+            <Link href="/login" className="demo-banner-exit"><Icon name="back" size={15} />返回正式入口</Link>
+            <ConfirmButton className="demo-banner-reset" disabled={!!pending} onConfirm={reset} confirmText="确认清除演示记录">重置演示数据</ConfirmButton>
+          </div>
+        </div>
+        {error
+          ? <div className="global-error" role="alert"><Icon name="info" size={30} /><h1>演示数据无法载入</h1><p>{error}</p><div className="demo-error-actions"><button className="button primary" type="button" disabled={refreshing} onClick={() => void refresh()}>{refreshing ? "正在重试…" : "重试"}</button><ConfirmButton className="button secondary" disabled={!!pending} onConfirm={reset} confirmText="确认清除演示记录">重置演示数据</ConfirmButton></div></div>
+          : children}
       </main>
-      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 演示数据</span><span>前端实现：{FRONTEND_AUTHOR}</span></footer>
+      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR}</span><span>前端实现：{FRONTEND_AUTHOR}</span></footer>
     </div>
     {toast && <div className={`toast ${toast.kind}`} role={toast.kind === "error" ? "alert" : "status"}><Icon name={toast.kind === "error" ? "info" : "check"} /><span>{toast.message}</span><button type="button" className="icon-button" aria-label="关闭提示" onClick={dismissToast}><Icon name="close" size={17} /></button></div>}
   </div>;

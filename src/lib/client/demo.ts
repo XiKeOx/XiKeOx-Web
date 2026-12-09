@@ -66,7 +66,7 @@ export function readDemo(): DemoState {
     const state = JSON.parse(raw);
     if (state.version !== 1 || !Array.isArray(state.tasks) || !state.tasks.every(isTask) || new Set(state.tasks.map((task: Task) => task.order_id)).size !== state.tasks.length) throw new Error();
     return state;
-  } catch { throw new Error("演示数据格式不正确。可使用侧栏的“重置演示”重新载入示例；已有演示记录将被清除。"); }
+  } catch { throw new Error("演示数据格式不正确。请点击“重置演示数据”重新载入示例；已有演示记录将被清除。"); }
 }
 
 export function currentDemoUser() {
