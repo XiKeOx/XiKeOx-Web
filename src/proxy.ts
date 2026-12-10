@@ -43,6 +43,7 @@ export const config = {
     "/messages/:path*",
     "/profile",
     "/profile/:path*",
+    "/settings",
     "/admin",
     "/admin/:path*",
   ],

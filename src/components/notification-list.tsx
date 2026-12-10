@@ -5,8 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon, type IconName } from "./icons";
 import { EmptyState } from "./ui";
 import { CATEGORY_LABELS, NOTIFICATION_CATEGORIES, type NotificationCategory } from "@/lib/notify-routing";
+import { STAFF_ROLES, type Role } from "@/lib/roles";
 import { formatDate } from "@/lib/tasks";
 import type { NotificationRecord } from "@/lib/server/notification-service";
+import { useTasks } from "./task-provider";
 
 /* 通知中心: 未读筛选, 类别筛选, 批量已读与单条已读。红点数量由接口聚合。作者: XiKeOx */
 
@@ -39,11 +41,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return payload.data as T;
 }
 
-function refHref(item: NotificationRecord): string | null {
-  if (!item.ref_id) return null;
-  if (item.ref_type === "task") return "/tasks/" + encodeURIComponent(item.ref_id);
-  if (item.ref_type === "ticket") return "/tickets/" + encodeURIComponent(item.ref_id);
-  if (item.ref_type === "conversation") return "/messages/" + encodeURIComponent(item.ref_id);
+type NotificationLink = { href: string; label: string };
+
+/* 深链按当前角色落到对应外壳: 员工进入管理端处理页, 普通用户回到本人业务页面。
+   account 类通知没有可跳转的业务记录, 不渲染详情入口。 */
+function refLink(item: NotificationRecord, role: Role | null): NotificationLink | null {
+  if (item.category === "account" || !item.ref_id) return null;
+  const id = encodeURIComponent(item.ref_id);
+  const staff = role !== null && STAFF_ROLES.includes(role);
+  const action = staff ? "前往处理" : "查看详情";
+  if (item.ref_type === "task") {
+    if (role === "reviewer") return { href: "/admin/review", label: action };
+    if (role === "admin") return { href: "/admin/tasks", label: action };
+    return { href: "/tasks/" + id, label: action };
+  }
+  if (item.ref_type === "ticket") return { href: (staff ? "/admin/tickets/" : "/tickets/") + id, label: action };
+  if (item.ref_type === "conversation") return { href: "/messages/" + id, label: "查看详情" };
   return null;
 }
 
@@ -76,6 +89,9 @@ const styles = `
 `;
 
 export default function NotificationList() {
+  /* 角色来自任务上下文, 与管理端外壳共用同一份登录态 */
+  const { user } = useTasks();
+  const role = user?.role ?? null;
   const [filter, setFilter] = useState<Filter>("all");
   const [category, setCategory] = useState<NotificationCategory | "all">("all");
   const [items, setItems] = useState<NotificationRecord[]>([]);
@@ -187,7 +203,7 @@ export default function NotificationList() {
       </div>
     </div> : loading && !items.length ? <div className="xn-loading" aria-busy="true">正在载入通知…</div> : items.length ? <ul className="xn-list">
       {items.map(item => {
-        const href = refHref(item);
+        const link = refLink(item, role);
         return <li key={item.notification_id} className={`xn-item ${item.is_read ? "" : "unread"}`}>
           <span className={`xn-icon ${item.category}`}><Icon name={CATEGORY_ICONS[item.category] ?? "info"} size={18} /></span>
           <div className="xn-main">
@@ -199,7 +215,7 @@ export default function NotificationList() {
             {item.body && <p className="xn-body">{item.body}</p>}
             <div className="xn-meta">
               <span>{formatDate(item.created_at)}</span>
-              {href && <Link className="xn-link" href={href}>查看详情<Icon name="arrow" size={14} /></Link>}
+              {link && <Link className="xn-link" href={link.href}>{link.label}<Icon name="arrow" size={14} /></Link>}
               {!item.is_read && <button type="button" className="text-button" disabled={pending} onClick={() => void markOne(item.notification_id)}>标为已读</button>}
             </div>
           </div>

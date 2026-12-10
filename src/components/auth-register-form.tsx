@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { DISPLAY_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, USER_ID_PATTERN, register, sendRegisterCode } from "@/lib/client/auth-api";
 import { Icon } from "./icons";
-import { PageHeading } from "./ui";
+import { EmptyState, PageHeading } from "./ui";
 import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-form";
 import { useEmailCode } from "./use-email-code";
 
@@ -13,7 +13,7 @@ import { useEmailCode } from "./use-email-code";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function RegisterForm({ emailVerificationEnabled = true }: { emailVerificationEnabled?: boolean }) {
+export function RegisterForm({ emailVerificationEnabled = true, registrationEnabled = true }: { emailVerificationEnabled?: boolean; registrationEnabled?: boolean }) {
   const router = useRouter();
   const [userId, setUserId] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -23,6 +23,15 @@ export function RegisterForm({ emailVerificationEnabled = true }: { emailVerific
   const [errors, setErrors] = useState<{ user_id?: string; display_name?: string; email?: string; code?: string; password?: string; confirmed?: string }>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+
+
+  /* 注册开关关闭时只渲染空态, 不渲染任何可提交的表单与邮箱字段 */
+  if (!registrationEnabled) {
+    return <>
+      <PageHeading eyebrow="SIGN UP" title="注册西科牛" description="自助注册由管理员统一开关控制，当前已关闭。" />
+      <EmptyState icon="shield" title="系统当前未开放自助注册" description="账号改由管理员或开发者按流程开通；已有账号的同学可直接登录。" action={<Link className="button secondary" href="/login"><Icon name="back" size={17} />返回登录</Link>} />
+    </>;
+  }
 
   async function requestCode() {
     if (codeSending || cooldown > 0) return;

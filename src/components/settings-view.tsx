@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { changeEmail, getAccountEmail, sendEmailChangeCode } from "@/lib/client/auth-api";
 import { Icon } from "./icons";
 import { PageHeading } from "./ui";
@@ -17,7 +17,7 @@ type Notice = { kind: "success" | "error"; message: string };
 
 export function SettingsView({ emailVerificationEnabled = true }: { emailVerificationEnabled?: boolean }) {
   const [currentEmail, setCurrentEmail] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState("");
   const { email, updateEmail, code, setCode, codeNotice, codeSending, cooldown, requestCode: sendCode } = useEmailCode(sendEmailChangeCode);
   const [password, setPassword] = useState("");
@@ -25,13 +25,28 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    getAccountEmail().then(value => { if (alive) { setCurrentEmail(value); setLoadError(""); } })
-      .catch(error => { if (alive) setLoadError(error instanceof Error ? error.message : "无法读取当前邮箱"); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
+  /* 可重试的加载函数: 失败只进入独立错误态, 不把错误串写进邮箱值位 */
+  const loadAccount = useCallback(async () => {
+    const token = ++loadToken.current;
+    setLoadState("loading");
+    setLoadError("");
+    try {
+      const value = await getAccountEmail();
+      if (token !== loadToken.current) return;
+      setCurrentEmail(value);
+      setLoadState("ready");
+    } catch (error) {
+      if (token !== loadToken.current) return;
+      setCurrentEmail(null);
+      setLoadError(error instanceof Error && error.message ? error.message : "无法读取当前邮箱，请重试");
+      setLoadState("error");
+    }
   }, []);
+
+  useEffect(() => {
+    void loadAccount();
+    return () => { loadToken.current += 1; };
+  }, [loadAccount]);
 
   useEffect(() => {
     if (!notice) return;
@@ -79,11 +94,16 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
           <legend>01 / 当前邮箱</legend>
           <div className="field">
             <label>已绑定邮箱</label>
-            <p className="settings-email">{loading ? "正在读取…" : loadError ? loadError : currentEmail || "尚未绑定邮箱"}</p>
+            <p className="settings-email">{loading ? "正在读取…" : loadState === "error" ? "暂时无法读取" : currentEmail || "尚未绑定邮箱"}</p>
             <small>如邮箱已失效，可直接在下方验证新邮箱后替换。</small>
           </div>
         </fieldset>
-        <fieldset disabled={pending || loading || !!loadError}>
+        {loadState === "error" && <div className="field-error" role="alert" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
+          <Icon name="info" size={15} />
+          <span>{loadError}</span>
+          <button className="button secondary compact" type="button" onClick={() => void loadAccount()}><Icon name="refresh" size={15} />重试</button>
+        </div>}
+        <fieldset disabled={pending || loadState !== "ready"}>
           <legend>02 / 更换邮箱</legend>
           <div className="field">
             <label htmlFor="settings-email">新邮箱 <span>*</span></label>
@@ -107,7 +127,7 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
           </div>
         </fieldset>
         <div className="form-submit">
-          <button className="button primary submit-button" type="submit" disabled={pending || loading || !!loadError}><Icon name="check" size={18} />{pending ? "正在提交…" : "保存新邮箱"}</button>
+          <button className="button primary submit-button" type="submit" disabled={pending || loadState !== "ready"}><Icon name="check" size={18} />{pending ? "正在提交…" : "保存新邮箱"}</button>
           <p className="form-caption">需要修改登录密码？<Link className="text-button" href="/password">前往修改密码</Link></p>
         </div>
       </form>

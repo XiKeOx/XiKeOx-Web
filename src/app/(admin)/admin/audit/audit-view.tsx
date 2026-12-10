@@ -19,6 +19,7 @@ const ACTION_LABELS: Record<string, string> = {
   "account.reset_password": "重置密码",
   "account.revoke_sessions": "强制下线",
   "account.email_change": "修改邮箱",
+  "account.developer_login": "开发者登录",
   "task.review.create": "提交任务互评",
   "task.force-cancel": "强制取消任务",
   "task.delete": "软删除任务",

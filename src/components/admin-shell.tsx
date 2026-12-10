@@ -67,6 +67,7 @@ const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/audit", label: "审计日志", icon: "shield", roles: ADMIN_PLUS },
   { href: "/admin/logs", label: "分级日志", icon: "file", roles: REVIEWER_PLUS },
   { href: "/messages", label: "员工会话", icon: "send", roles: REVIEWER_PLUS },
+  { href: "/admin/settings", label: "个人设置", icon: "gear", roles: ["reviewer", "admin"] },
   { href: "/admin/system", label: "系统运维", icon: "info", roles: ["developer"] },
 ];
 
@@ -105,7 +106,7 @@ export function AdminShell({ user, children }: { user: User; children: ReactNode
     </aside>
     <div className="main-frame">
       <header className="topbar">
-        <div className="campus-label"><Icon name="pin" size={17} /><span>管理端</span><span className="topbar-separator" /><span className="mode-badge api">管理端</span></div>
+        <div className="campus-label"><Icon name="pin" size={17} /><span>管理端</span></div>
         <div className="topbar-actions"><span className={`admin-role-badge role-${user.role}`}>{ROLE_LABELS[user.role]}</span><span className="avatar">{user.display_name.slice(0, 1) || "管"}</span><span className="identity-name">{user.display_name}<small>{user.user_id}</small></span></div>
       </header>
       <main id="main-content" tabIndex={-1} className="content-area">{children}</main>

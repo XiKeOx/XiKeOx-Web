@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "./icons";
@@ -57,8 +56,6 @@ export function DeveloperLoginForm() {
         <div className="form-submit">
           <AuthAlert>{message}</AuthAlert>
           <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="arrow" size={18} />{pending ? "正在登录…" : "进入管理端"}</button>
-          <p className="form-caption">开发者账号密码只能通过后端配置修改，本页面不提供改密入口。</p>
-          <p className="form-caption">普通用户？<Link className="text-button" href="/login">返回学号登录</Link></p>
         </div>
       </form>
       <aside className="form-aside">
@@ -66,7 +63,7 @@ export function DeveloperLoginForm() {
           <Icon name="shield" size={28} />
           <h2>独立入口，<br />不与会话混用。</h2>
           <p>开发者凭证只从后端配置文件读取，普通登录入口不接受开发者角色。</p>
-          <ul><li>用户名与密码缺一不可</li><li>密码只能在后端配置中修改</li><li>登录后进入管理端</li><li>凭证不写入数据库</li></ul>
+          <ul><li>密码只能在后端配置中修改</li><li>登录后进入管理端</li><li>凭证不写入数据库</li></ul>
         </div>
         <div className="safety-note">
           <Icon name="info" />

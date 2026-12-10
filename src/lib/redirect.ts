@@ -3,7 +3,7 @@ import type { Role } from "./roles";
 /* 登录与改密后的站内回跳规则: 只接受白名单前缀, 并按角色收窄管理端与业务端。
    服务端与客户端共用同一份实现, 避免两条路径的判定不一致。作者: XiKeOx */
 
-export const RETURNABLE_PREFIXES = ["/tasks", "/my-tasks", "/tickets", "/notifications", "/messages", "/profile", "/admin", "/appeal"] as const;
+export const RETURNABLE_PREFIXES = ["/tasks", "/my-tasks", "/tickets", "/notifications", "/messages", "/profile", "/settings", "/admin", "/appeal"] as const;
 
 /* 只允许站内路径: 必须/开头, 不得是协议相对地址, 且命中白名单前缀 */
 export function safeNextPath(raw: unknown): string {
