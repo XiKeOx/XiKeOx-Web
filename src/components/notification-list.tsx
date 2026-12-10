@@ -9,6 +9,7 @@ import { STAFF_ROLES, type Role } from "@/lib/roles";
 import { formatDate } from "@/lib/tasks";
 import type { NotificationRecord } from "@/lib/server/notification-service";
 import { useTasks } from "./task-provider";
+import { announceUnreadChange } from "@/lib/client/unread-events";
 
 /* 通知中心: 未读筛选, 类别筛选, 批量已读与单条已读。红点数量由接口聚合。作者: XiKeOx */
 
@@ -64,7 +65,7 @@ const styles = `
 .xn-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .xn-categories{display:flex;gap:6px;flex-wrap:wrap}
 .xn-toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:6px;background:#fff;padding:8px 13px;font-size:11px;color:#5f6c61}
-.xn-toggle[aria-pressed="true"]{border-color:#c4d5bd;background:var(--sage);color:var(--primary);font-weight:600}
+.xn-toggle:hover{border-color:#c7d4c4;color:var(--primary)}.xn-toggle[aria-pressed="true"]{border-color:transparent;background:#e8f1e6;color:var(--primary);font-weight:600}.xn-toggle[aria-pressed="true"]:hover{background:#e8f1e6;border-color:transparent}
 .xn-count{display:inline-grid;place-items:center;min-width:18px;height:17px;padding:0 5px;border-radius:9px;background:#e8ede4;color:#55704a;font-size:11px;font-weight:600}
 .xn-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .xn-item{display:flex;gap:14px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px 18px;min-width:0}
@@ -141,6 +142,7 @@ export default function NotificationList() {
     try {
       const data = await request<{ updated: number }>("/api/notifications/read", { method: "POST", body: JSON.stringify({ all: true }) });
       setNotice({ kind: "success", message: data.updated > 0 ? "已标记 " + data.updated + " 条通知为已读" : "当前没有未读通知" });
+      announceUnreadChange();
       await load();
     } catch (failure) {
       setNotice({ kind: "error", message: failure instanceof Error ? failure.message : "标记已读未完成" });
@@ -154,6 +156,7 @@ export default function NotificationList() {
     setPending(true);
     try {
       await request("/api/notifications/read", { method: "POST", body: JSON.stringify({ ids: [id] }) });
+      announceUnreadChange();
       await load();
     } catch (failure) {
       setNotice({ kind: "error", message: failure instanceof Error ? failure.message : "标记已读未完成" });

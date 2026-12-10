@@ -8,10 +8,11 @@ import { Icon } from "./icons";
 import { ConfirmButton, StatusBadge, TypeIcon } from "./ui";
 
 export function TaskCard({ task }: { task: Task }) {
-  const { base, user, pending, act } = useTasks();
+  const { base, user, pending, act, mode } = useTasks();
   const published = task.publisher_id === user?.user_id;
   const taken = task.taker_id === user?.user_id;
   const rejected = task.status === "已驳回" && published;
+  const demoEditable = mode === "demo" && task.status === "待接单" && published;
   return <article className="task-card">
     <div className="card-top"><div className="category-label"><TypeIcon type={task.order_type} /><span>{task.order_type}<small>{published ? "我发布的" : taken ? "我接取的" : task.publisher_name}</small></span></div><StatusBadge status={task.status} /></div>
     <Link className="card-title" href={base + "/tasks/" + encodeURIComponent(task.order_id)}>{task.title}</Link>

@@ -31,3 +31,11 @@ export function atLeastRole(role: Role, minimum: Role): boolean {
 export function canUseBusiness(role: Role): boolean {
   return role === "user" || role === "developer";
 }
+
+/* 当前身份所在工作区文案: 顶栏, 品牌与页脚共用, 避免管理员/开发者看到固定的错误标签 */
+export function workspaceLabel(role: Role): string {
+  if (role === "admin") return "管理端";
+  if (role === "developer") return "开发端";
+  if (role === "reviewer") return "审核端";
+  return "校内学生互助";
+}

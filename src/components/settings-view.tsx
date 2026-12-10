@@ -6,6 +6,7 @@ import { changeEmail, getAccountEmail, sendEmailChangeCode } from "@/lib/client/
 import { Icon } from "./icons";
 import { PageHeading } from "./ui";
 import { AuthTextField } from "./auth-form";
+import { Disclosure } from "./disclosure";
 import { useEmailCode } from "./use-email-code";
 
 /* 个人设置: 查看当前绑定邮箱, 通过新邮箱验证码与当前密码完成变更。
@@ -106,8 +107,7 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
           <span>{loadError}</span>
           <button className="button secondary compact" type="button" onClick={() => void loadAccount()}><Icon name="refresh" size={15} />重试</button>
         </div>}
-        <details className="settings-change">
-          <summary>更换邮箱</summary>
+        <Disclosure className="settings-change" title="更换邮箱">
         <fieldset disabled={pending || loadState !== "ready"}>
           <div className="field">
             <label htmlFor="settings-email">新邮箱 <span>*</span></label>
@@ -134,7 +134,7 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
           <button className="button primary submit-button" type="submit" disabled={pending || loadState !== "ready"}><Icon name="check" size={18} />{pending ? "正在提交…" : "保存新邮箱"}</button>
           <p className="form-caption">需要修改登录密码？<Link className="text-button" href="/password">前往修改密码</Link></p>
         </div>
-        </details>
+        </Disclosure>
       </form>
     </div>
     {notice && <div className={`toast ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}><Icon name={notice.kind === "error" ? "info" : "check"} /><span>{notice.message}</span><button type="button" className="icon-button" aria-label="关闭提示" onClick={() => setNotice(null)}><Icon name="close" size={17} /></button></div>}

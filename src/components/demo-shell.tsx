@@ -39,7 +39,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
       <main id="main-content" tabIndex={-1} className="content-area">
         <div className="demo-banner" role="note">
           <Icon name="info" size={16} />
-          <p>求助与身份均为示例，数据只保存在此浏览器，不会写入平台。</p>
+          <p>求助与身份均为示例，数据只保存在此浏览器，不会写入平台；请勿上传真实照片或填写真实隐私信息。</p>
           <div className="demo-banner-actions">
             <Link href="/login" className="demo-banner-exit"><Icon name="back" size={15} />返回正式入口</Link>
             <ConfirmButton className="demo-banner-reset" disabled={!!pending} onConfirm={reset} confirmText="确认清除演示记录">重置演示数据</ConfirmButton>

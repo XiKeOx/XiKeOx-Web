@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { AdminApiError, AdminNotice, adminRequest, type AdminNoticeState } from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { ROLE_LABELS, isRole } from "@/lib/roles";
-import { formatDate, type User } from "@/lib/tasks";
+import { formatDate } from "@/lib/tasks";
 import type { AuditListResult } from "@/lib/server/users-service";
 
 /* 审计日志视图: 按时间, 操作者与动作检索, 只读, 不提供删除入口。作者: XiKeOx */
@@ -40,7 +40,7 @@ function detailText(detail: unknown): string {
   }
 }
 
-export function AuditView({ actor }: { actor: User }) {
+export function AuditView() {
   const [draft, setDraft] = useState({ from: "", to: "", actor: "", action: "" });
   const [applied, setApplied] = useState({ from: "", to: "", actor: "", action: "" });
   const [rows, setRows] = useState<AuditListResult["items"]>([]);
@@ -100,7 +100,6 @@ export function AuditView({ actor }: { actor: User }) {
   return <div className="admin-stack">
     <div className="page-heading">
       <div><h1>审计日志</h1><p className="muted">只读检索管理动作留痕, 记录只追加, 不提供删除入口。共 {total} 条记录。</p></div>
-      <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
     <section className="admin-panel">

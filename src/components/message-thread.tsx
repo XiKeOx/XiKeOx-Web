@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { EmptyState } from "./ui";
 import { formatDate } from "@/lib/tasks";
+import { announceUnreadChange } from "@/lib/client/unread-events";
 import type { ConversationMessage, ConversationSummary } from "@/lib/server/message-service";
 
 /* 会话详情: 展示参与人, 消息与发送入口; 工单会话只展示消息并指向工单详情。作者: XiKeOx */
@@ -220,6 +221,7 @@ export default function MessageThread({ conversationId }: { conversationId: stri
       if (data.conversation.unread > 0) {
         try {
           await request("/api/conversations/" + encodeURIComponent(conversationId) + "/read", { method: "POST" });
+          announceUnreadChange();
         } catch {
           /* 已读位置更新失败不阻断阅读 */
         }

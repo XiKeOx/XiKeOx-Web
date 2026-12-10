@@ -25,7 +25,7 @@ function makeSeed(): DemoState {
     ["把资料送到第二教学楼", "代送", 8, 120, "第一教学楼", "第二教学楼", "待接单", "demo-other-c", null],
     ["代取一件小包裹，不重", "代取", 3, 150, "校园快递服务站", "学生公寓2栋", "待接单", "demo-other-d", null],
     ["带一本练习本到活动中心", "代买", 5, 180, "第一教学楼", "大学生活动中心", "待接单", "demo-other-e", null],
-    ["帮忙送一份打印好的讲义", "代送", 4, 100, "第二教学楼", "图书馆", "待审核", "demo-publisher", null],
+    ["帮忙送一份打印好的讲义", "代送", 4, 100, "第二教学楼", "图书馆", "待接单", "demo-publisher", null],
     ["代取一个快递纸箱", "代取", 5, 95, "校园快递服务站", "学生公寓3栋", "已驳回", "demo-runner", null, "取件地点与送达地点距离过近，请补充物品说明后再提交。"],
     ["取回遗落在教室的笔记本", "代取", 6, 80, "第二教学楼", "学生公寓1栋", "已接单", "demo-publisher", "demo-runner"],
     ["送一份打印资料到图书馆", "代送", 5, 110, "第一教学楼", "图书馆", "进行中", "demo-other-f", "demo-runner"],
@@ -65,6 +65,18 @@ export function readDemo(): DemoState {
   try {
     const state = JSON.parse(raw);
     if (state.version !== 1 || !Array.isArray(state.tasks) || !state.tasks.every(isTask) || new Set(state.tasks.map((task: Task) => task.order_id)).size !== state.tasks.length) throw new Error();
+    /* 旧演示数据里的待审核求助没有审核员可处理, 读取时迁移为待接单 */
+    let migrated = false;
+    state.tasks = (state.tasks as DemoTask[]).map(task => {
+      if (task.status !== "待审核") return task;
+      migrated = true;
+      const { review_note, ...rest } = task;
+      void review_note;
+      return { ...rest, status: "待接单" as TaskStatus };
+    });
+    if (migrated) {
+      try { saveDemo(state); } catch { /* 迁移只影响内存视图, 存储不可写时仍允许本次读取 */ }
+    }
     return state;
   } catch { throw new Error("演示数据格式不正确。请点击“重置演示数据”重新载入示例；已有演示记录将被清除。"); }
 }
@@ -86,18 +98,18 @@ export function demoSnapshot(user: User) {
 
 export function resetDemo() { saveDemo(makeSeed()); }
 
-/* 发布后进入待审核, 与接口模式的服务端状态一致 */
+/* 演示模式没有审核员身份, 发布后直接进入待接单, 保证接单链路可完整走通 */
 export function createDemoTask(draft: TaskDraft, user: User): DemoTask {
   if (!canPublishTask(user)) throw new Error("当前账号不能发布求助，请使用普通用户或开发者身份");
   const errors = validateDraft(draft);
   if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
   const state = readDemo();
   const now = new Date().toISOString();
-  const task: DemoTask = { ...draft, title: draft.title.trim(), item_note: draft.item_note?.trim() || "", order_id: `XKO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, publisher_id: user.user_id, publisher_name: user.display_name, taker_id: null, taker_name: null, status: "待审核", created_at: now, updated_at: now };
+  const task: DemoTask = { ...draft, title: draft.title.trim(), item_note: draft.item_note?.trim() || "", order_id: `XKO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, publisher_id: user.user_id, publisher_name: user.display_name, taker_id: null, taker_name: null, status: "待接单", created_at: now, updated_at: now };
   state.tasks.unshift(task); saveDemo(state); return task;
 }
 
-/* 待审核求助修正与被驳回求助重新提交: 仅发布者, 状态保持或回到待审核并清空驳回结论 */
+/* 演示模式修改或重新提交后直接进入待接单, 清空驳回结论 */
 export function resubmitDemoTask(id: string, draft: TaskDraft, user: User): DemoTask {
   if (!canPublishTask(user)) throw new Error("当前账号不能发布求助，请使用普通用户或开发者身份");
   const errors = validateDraft(draft);
@@ -115,7 +127,7 @@ export function resubmitDemoTask(id: string, draft: TaskDraft, user: User): Demo
   task.fee = draft.fee;
   task.item_note = (draft.item_note || "").trim();
   delete task.review_note;
-  task.status = "待审核";
+  task.status = "待接单";
   task.updated_at = new Date().toISOString();
   saveDemo(state); return task;
 }

@@ -55,7 +55,7 @@ export function DeveloperLoginForm() {
         </fieldset>
         <div className="form-submit">
           <AuthAlert>{message}</AuthAlert>
-          <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="arrow" size={18} />{pending ? "正在登录…" : "进入管理端"}</button>
+          <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="arrow" size={18} />{pending ? "正在登录…" : "进入工作台"}</button>
         </div>
       </form>
     </div>

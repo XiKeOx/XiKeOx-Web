@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatDate } from "@/lib/tasks";
-import { Icon } from "./icons";
+import { Disclosure } from "./disclosure";
 import { useTasks } from "./task-provider";
 
 /* 求助时间线: 展示每次状态迁移的时间, 操作者与结果, 供参与方核对处理过程。
@@ -49,8 +49,7 @@ function detailNote(event: TaskEvent): string {
 /* 时间线列表: 求助详情直接读取, 工单内部使用服务端已下发的记录 */
 export function TaskTimelineList({ events, defaultOpen = true, label = "处理记录" }: { events: TaskEvent[]; defaultOpen?: boolean; label?: string }) {
   if (!events.length) return <p className="timeline-empty">暂无处理记录。</p>;
-  return <details className="timeline" open={defaultOpen}>
-    <summary><Icon name="clock" size={15} />{label}<span>{events.length} 条</span></summary>
+  return <Disclosure className="timeline" title={label + "（" + events.length + " 条）"} defaultOpen={defaultOpen}>
     <ol className="timeline-list">
       {events.map(event => <li key={event.event_id} className={"timeline-item " + (event.action === "review.reject" || event.action === "review.takedown" || event.action === "cancel" || event.action === "expire" ? "negative" : "")}>
         <span className="timeline-dot" aria-hidden="true" />
@@ -64,7 +63,7 @@ export function TaskTimelineList({ events, defaultOpen = true, label = "处理�
         </div>
       </li>)}
     </ol>
-  </details>;
+  </Disclosure>;
 }
 
 export function TaskTimeline({ orderId, version }: { orderId: string; version: string }) {

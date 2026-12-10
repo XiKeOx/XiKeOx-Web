@@ -172,6 +172,9 @@
   padding: 0 !important;
   background: #f7faf3;
 }
+.admin-expanded-cell > .admin-reason {
+  padding: 8px 16px;
+}
 .admin-table-wrap {
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -326,7 +329,7 @@
   flex-wrap: wrap;
 }
 .admin-password-row input {
-  flex: 1 1 160px;
+  flex: 0 1 280px;
   min-width: 0;
 }
 .field-hint {
@@ -338,7 +341,8 @@
 }
 .admin-form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 420px));
+  justify-content: start;
   gap: 14px;
   align-items: end;
 }

@@ -90,9 +90,9 @@ export function RoleNav({ user }: { user: User }) {
     {groups.map(group => <div key={group.caption} className="nav-group">
       <p className="nav-caption">{group.caption}</p>
       {group.items.map(entry => entry.href === "/notifications"
-        ? <NotificationBadge key={entry.href} className={"nav-item " + (activeHref(entry.href, pathname) ? "selected" : "")} label={entry.label} icon={entry.icon} href={entry.href} scope={business ? "notifications" : "all"} />
+        ? <NotificationBadge key={entry.href} current={activeHref(entry.href, pathname)} className={"nav-item " + (activeHref(entry.href, pathname) ? "selected" : "")} label={entry.label} icon={entry.icon} href={entry.href} scope={business ? "notifications" : "all"} />
         : entry.href === "/messages"
-          ? <NotificationBadge key={entry.href} className={"nav-item " + (activeHref(entry.href, pathname) ? "selected" : "")} label={entry.label} icon={entry.icon} href={entry.href} scope="messages" />
+          ? <NotificationBadge key={entry.href} current={activeHref(entry.href, pathname)} className={"nav-item " + (activeHref(entry.href, pathname) ? "selected" : "")} label={entry.label} icon={entry.icon} href={entry.href} scope="messages" />
           : item(entry, pathname))}
     </div>)}
   </nav>;

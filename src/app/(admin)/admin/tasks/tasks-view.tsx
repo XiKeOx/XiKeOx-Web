@@ -4,7 +4,6 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { AdminApiError, AdminNotice, adminRequest, type AdminNoticeState } from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { ConfirmButton, StatusBadge } from "@/components/ui";
-import { ROLE_LABELS } from "@/lib/roles";
 import { TASK_STATUSES, formatDate, isTask, money, type Task, type TaskStatus, type User } from "@/lib/tasks";
 
 /* 求助管理视图: 全量求助只读列表, 管理员可强制取消或软删除, 均须填写原因并留审计。
@@ -109,7 +108,6 @@ export function AdminTasksView({ actor }: { actor: User }) {
   return <div className="admin-stack">
     <div className="page-heading">
       <div><h1>求助管理</h1><p className="muted">查看全量求助, 强制取消或软删除违规求助; 每次处置必须填写原因并写入审计。</p></div>
-      <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
     <section className="admin-panel">
@@ -143,7 +141,7 @@ export function AdminTasksView({ actor }: { actor: User }) {
                     {cancellable ? <><button type="button" className="button compact secondary" disabled={!!busy} onClick={() => openAction(task, "cancel")}>强制取消</button><button type="button" className="button compact secondary" disabled={!!busy} onClick={() => openAction(task, "delete")}>软删除</button></> : <span className="admin-sub">已结束</span>}
                   </div></td>
                 </tr>
-                {pending && pending.order_id === task.order_id && <tr><td colSpan={10}>
+                {pending && pending.order_id === task.order_id && <tr><td colSpan={10} className="admin-expanded-cell">
                   <div className="admin-reason">
                     <label className="admin-field">{pending.kind === "cancel" ? "强制取消原因" : "软删除原因 (可选)"}<textarea value={reason} maxLength={200} placeholder={pending.kind === "cancel" ? "请说明取消依据, 1到200字" : "如填写, 将作为取消原因保留"} onChange={event => setReason(event.target.value)} /></label>
                     <div className="admin-reason-actions">

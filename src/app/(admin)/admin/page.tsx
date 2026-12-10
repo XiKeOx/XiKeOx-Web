@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
-import { ROLE_LABELS } from "@/lib/roles";
 import { currentUser } from "@/lib/server/auth";
+import { workspaceLabel } from "@/lib/roles";
 import { loadAdminOverview } from "@/lib/server/users-service";
 
-export const metadata: Metadata = { title: "管理端工作台" };
+export const metadata: Metadata = { title: "工作台" };
 
 /* 管理端首页: 按角色展示可进入的入口与职责范围内的积压与趋势, 不出现发布与接单入口。作者: XiKeOx */
 
@@ -40,8 +40,7 @@ export default async function AdminHomePage() {
   const maxTrend = Math.max(1, ...overview.trend.map(point => Math.max(point.tasks, point.tickets)));
   return <div className="admin-stack">
     <div className="page-heading">
-      <div><h1>管理端工作台</h1></div>
-      <span className={`admin-role-badge role-${user.role}`}>{ROLE_LABELS[user.role]}</span>
+      <div><h1>{workspaceLabel(user.role)}工作台</h1></div>
     </div>
     <div className="stats-row">{stats.map(stat => <div className="stat-card" key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong><Icon name={stat.icon} size={23} /></div>)}</div>
 

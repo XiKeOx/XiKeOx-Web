@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { formatDate } from "@/lib/tasks";
 import { Icon } from "./icons";
+import { Disclosure } from "./disclosure";
 /* 工单接口返回结构以服务端工单模块为准, 仅作类型引入, 编译后不进入客户端产物 */
 import type {
   TicketDetail,
@@ -156,15 +157,14 @@ export function TicketThread({ messages, events }: { messages: TicketMessage[]; 
     {messages.length === 0
       ? <p className="muted" style={{ fontSize: 12 }}>还没有消息，处理人认领后可在此沟通。</p>
       : <ol style={listStyle}>{messages.map(message => <MessageItem key={message.message_id} message={message} />)}</ol>}
-    <details style={{ marginTop: 18 }}>
-      <summary style={{ cursor: "pointer", fontSize: 12, color: "var(--muted)" }}>流转记录（{events.length}）</summary>
+    <Disclosure title={"流转记录（" + events.length + "）"} className="ticket-events">
       {events.length === 0
         ? <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>暂无流转记录。</p>
         : <ol style={{ ...listStyle, marginTop: 12 }}>{events.map(event => <li key={event.event_id} style={{ display: "flex", gap: 8, fontSize: 11, color: "var(--muted)", alignItems: "flex-start" }}>
             <Icon name="chevron" size={14} />
             <span>{EVENT_LABELS[event.action] || event.action}{event.actor_name ? " · " + event.actor_name : ""}{event.from_status && event.to_status ? " · " + event.from_status + " → " + event.to_status : ""} · {formatDate(event.created_at)}</span>
           </li>)}</ol>}
-    </details>
+    </Disclosure>
   </>;
 }
 

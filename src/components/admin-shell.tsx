@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ROLE_LABELS } from "@/lib/roles";
+import { ROLE_LABELS, workspaceLabel } from "@/lib/roles";
 import { PROJECT_AUTHOR, type User } from "@/lib/tasks";
 import { Icon } from "./icons";
 import { RoleNav } from "./role-nav";
@@ -72,16 +72,16 @@ export function AdminShell({ user, children }: { user: User; children: ReactNode
   return <div className="app-frame admin-frame">
     <a className="skip-link" href="#main-content">跳到主要内容</a>
     <aside className="sidebar" ref={sidebarRef}>
-      <Link href="/admin" className="brand" aria-label="西科牛，回到管理端工作台"><span className="brand-symbol"><Icon name="shield" size={26} /></span><span>西科牛<small>管理端 · 校内互助治理</small></span></Link>
+      <Link href="/admin" className="brand" aria-label={"西科牛，回到" + workspaceLabel(user.role)}><span className="brand-symbol"><Icon name="shield" size={26} /></span><span>西科牛<small>校内互助治理</small></span></Link>
       <RoleNav user={user} />
     </aside>
     <div className="main-frame">
       <header className="topbar">
-        <div className="campus-label"><Icon name="pin" size={17} /><span>管理端</span></div>
+        <div className="campus-label"><Icon name="pin" size={17} /><span>{workspaceLabel(user.role)}</span></div>
         <div className="topbar-actions"><span className={`admin-role-badge role-${user.role}`}>{ROLE_LABELS[user.role]}</span><span className="avatar">{user.display_name.slice(0, 1) || "管"}</span><span className="identity-name">{user.display_name}<small>{user.user_id}</small></span><button type="button" className="icon-button" aria-label="退出登录" title="退出登录" disabled={signingOut} onClick={() => void signOut()}><Icon name="back" size={18} /></button></div>
       </header>
       <main id="main-content" tabIndex={-1} className="content-area">{children}</main>
-      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 管理端</span></footer>
+      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR}</span></footer>
     </div>
   </div>;
 }
