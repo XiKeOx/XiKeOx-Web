@@ -40,6 +40,9 @@ a {
 button,input,select,textarea {
   font: inherit;
 }
+button,a,select {
+  -webkit-tap-highlight-color: transparent;
+}
 button,select {
   cursor: pointer;
 }
@@ -53,6 +56,9 @@ button:disabled {
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
   outline: 3px solid #99bfa8;
   outline-offset: 3px;
+}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible),select:focus:not(:focus-visible),input:focus:not(:focus-visible),textarea:focus:not(:focus-visible) {
+  outline: none;
 }
 input,select,textarea {
   width: 100%;
@@ -68,6 +74,30 @@ input:hover,select:hover,textarea:hover {
 }
 input::placeholder,textarea::placeholder {
   color: #6b756b;
+}
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #fffdf9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235f7052' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 11px 7px;
+  padding: 9px 34px 9px 12px;
+  line-height: 1.4;
+}
+select option {
+  background: #fffdf8;
+  color: #2f3e33;
+}
+select option:checked {
+  background: #e8f0e3;
+  color: #263b2c;
+}
+select:disabled {
+  background-color: #f6f7f5;
+  color: #7b857c;
+  cursor: not-allowed;
 }
 select,th,td {
   text-align: center;
@@ -233,6 +263,7 @@ h1,h2,h3 {
 }
 .brand small {
   display: block;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 11px;
   font-weight: 400;
@@ -406,8 +437,12 @@ h1,h2,h3 {
 .identity-control select {
   border: 0;
   font-size: 11px;
-  padding: 0 1px;
-  background: transparent;
+  padding: 0 16px 0 1px;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235f7052' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1px center;
+  background-size: 9px 6px;
   min-height: 24px;
   width: 156px;
 }
@@ -668,11 +703,15 @@ h1 {
   font-weight: 600;
 }
 .sort-control select {
-  background: transparent;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235f7052' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+  background-size: 9px 6px;
   border: 0;
   font-size: 11px;
   color: #5f6c61;
-  padding: 8px 3px;
+  padding: 8px 16px 8px 3px;
   width: 102px;
 }
 .search-box {
@@ -1960,6 +1999,17 @@ h1 {
   }
   .section-caption {
     font-size: 11px;
+  }
+}
+@media(min-width:701px) {
+  /* 桌面侧栏品牌固定, 只让导航区滚动 */
+  .sidebar > .brand {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    margin: -31px -20px 29px;
+    padding: 31px 29px 14px;
+    background: #fff;
   }
 }
 @media(max-width:700px) {

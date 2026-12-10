@@ -141,10 +141,15 @@
   min-width: 200px;
 }
 
-.admin-field input,
-.admin-field select {
+.admin-field input {
   padding: 9px 11px;
   font-size: 12px;
+}
+.admin-field select {
+  padding: 8px 30px 8px 10px;
+  font-size: 12px;
+  background-position: right 9px center;
+  background-size: 10px 6px;
 }
 
 .admin-toolbar .button {
@@ -251,8 +256,10 @@
 .admin-table td > select {
   width: auto;
   min-width: 104px;
-  padding: 6px 8px;
+  padding: 6px 26px 6px 8px;
   font-size: 12px;
+  background-position: right 7px center;
+  background-size: 9px 6px;
 }
 
 .admin-actions {
@@ -270,8 +277,10 @@
 .admin-actions select {
   width: auto;
   min-width: 96px;
-  padding: 6px 8px;
+  padding: 6px 24px 6px 8px;
   font-size: 11px;
+  background-position: right 6px center;
+  background-size: 9px 6px;
 }
 
 .admin-secret {
