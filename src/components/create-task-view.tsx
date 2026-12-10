@@ -39,7 +39,8 @@ export function EditTaskView({ id }: { id: string }) {
   if (loading || (mode === "api" && user && !task && !failed)) return <><BackLink href={base + "/tasks"} /><div className="empty-state" aria-busy="true">正在载入求助…</div></>;
   if (!task) return <><BackLink href={base + "/tasks"} /><EmptyState tone={failed ? "error" : "neutral"} icon="shield" title={failed ? "求助暂时无法载入" : "求助不存在或无权查看"} description={failed ? "请检查网络后刷新重试，或从我的求助重新进入。" : "求助可能已被移除，或你不是该求助的发布者。"} action={back} /></>;
   if (task.publisher_id !== user?.user_id) return <><BackLink href={base + "/tasks"} /><EmptyState icon="shield" title="只能修改本人发布的求助" description="如需查看求助进度，请从求助大厅或我的求助进入。" action={back} /></>;
-  if (task.status !== "已驳回" && task.status !== "待审核") return <><BackLink href={base + "/tasks"} /><EmptyState icon="check" title="该求助当前不能修改" description="只有待审核或已被驳回的求助可以修改；已上架求助如需调整请联系管理员处理。" action={<Link className="button secondary" href={base + "/tasks/" + encodeURIComponent(id)}>返回求助详情</Link>} /></>;
+  const demoEditable = mode === "demo" && task.status === "待接单";
+  if (task.status !== "已驳回" && task.status !== "待审核" && !demoEditable) return <><BackLink href={base + "/tasks"} /><EmptyState icon="check" title="该求助当前不能修改" description="只有待审核或已被驳回的求助可以修改；已上架求助如需调整请联系管理员处理。" action={<Link className="button secondary" href={base + "/tasks/" + encodeURIComponent(id)}>返回求助详情</Link>} /></>;
   return <TaskForm key={task.order_id} task={task} />;
 }
 
@@ -58,6 +59,7 @@ function TaskForm({ task }: { task?: Task }) {
   const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState<DraftErrors & { agreed?: string }>({});
   const busy = !!pending;
+  const demoEditable = mode === "demo" && task?.status === "待接单";
   function clearError(name: keyof typeof errors) {
     setErrors(previous => {
       if (!previous[name]) return previous;
@@ -86,7 +88,7 @@ function TaskForm({ task }: { task?: Task }) {
     return <><BackLink /><EmptyState icon="person" title="当前账号不能发布求助" description={reason} action={<Link className="button secondary" href="/tasks">返回求助大厅</Link>} /></>;
   }
 
-  return <><BackLink href={base + "/tasks"} /><PageHeading title={editing ? (task?.status === "已驳回" ? "修改并重新提交" : "修改待审核求助") : "发布一个求助"} description={editing ? (mode === "demo" ? "修改后重新发布，演示模式会自动通过审核。" : task?.status === "已驳回" ? "按审核意见修改后重新提交，求助会再次进入待审核。" : "修改会直接更新审核内容，求助仍在待审核队列中。") : "把需要帮忙的小事写清楚，让顺路的同学更容易接单。"} /><div className="form-layout"><form ref={formRef} className="form-card" onSubmit={submit} noValidate>
+  return <><BackLink href={base + "/tasks"} /><PageHeading title={editing ? (task?.status === "已驳回" ? "修改并重新提交" : demoEditable ? "修改演示求助" : "修改待审核求助") : "发布一个求助"} description={editing ? (mode === "demo" ? "修改后重新发布，演示模式会自动通过审核。" : task?.status === "已驳回" ? "按审核意见修改后重新提交，求助会再次进入待审核。" : "修改会直接更新审核内容，求助仍在待审核队列中。") : "把需要帮忙的小事写清楚，让顺路的同学更容易接单。"} /><div className="form-layout"><form ref={formRef} className="form-card" onSubmit={submit} noValidate>
     <fieldset disabled={busy}><legend>01 / 你需要什么帮助</legend><div className="type-picker" role="group" aria-label="订单类型">{TASK_TYPES.map(value => <button className={`type-choice ${type === value ? "chosen" : ""}`} key={value} type="button" aria-pressed={type === value} onClick={() => setType(value)}><Icon name={typeIcon[value]} size={22} /><span>{value}</span>{type === value && <Icon name="check" size={15} />}</button>)}</div>
       <div className="field"><label htmlFor="task-title">求助标题 <span>*</span></label><input id="task-title" name="title" maxLength={40} value={title} onChange={event => { setTitle(event.target.value); clearError("title"); }} placeholder={placeholders[type]} aria-invalid={!!errors.title} aria-describedby={errors.title ? "error-title" : undefined} />{fieldError("title")}</div>
       <div className="form-two-cols"><div className="field"><label htmlFor="pickup-location">{type === "代买" ? "购买地点" : "取件地点"} <span>*</span></label><select id="pickup-location" value={pickup} onChange={event => { setPickup(event.target.value); clearError("pickup_location"); }} aria-invalid={!!errors.pickup_location} aria-describedby={errors.pickup_location ? "error-pickup_location" : undefined}><option value="">选择校内地点</option>{CAMPUS_LOCATIONS.map(location => <option key={location}>{location}</option>)}</select>{fieldError("pickup_location")}</div><div className="field"><label htmlFor="delivery-location">送达地点 <span>*</span></label><select id="delivery-location" value={delivery} onChange={event => { setDelivery(event.target.value); clearError("delivery_location"); }} aria-invalid={!!errors.delivery_location} aria-describedby={errors.delivery_location ? "error-delivery_location" : undefined}><option value="">选择校内地点</option>{CAMPUS_LOCATIONS.map(location => <option key={location}>{location}</option>)}</select>{fieldError("delivery_location")}</div></div>

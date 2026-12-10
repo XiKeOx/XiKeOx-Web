@@ -13,5 +13,5 @@ export default async function AdminAuditPage() {
   if (user.must_change_password) redirect("/password");
   if (user.role !== "admin" && user.role !== "developer") redirect("/admin");
   if (user.status !== "active") return null;
-  return <AuditView actor={user} />;
+  return <AuditView />;
 }

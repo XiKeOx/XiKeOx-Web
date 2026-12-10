@@ -172,6 +172,9 @@
   padding: 0 !important;
   background: #f7faf3;
 }
+.admin-expanded-cell > .admin-reason {
+  padding: 8px 16px;
+}
 .admin-table-wrap {
   border: 1px solid var(--border);
   border-radius: 10px;

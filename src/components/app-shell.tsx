@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return <div className="app-frame">
     <a className="skip-link" href="#main-content">跳到主要内容</a>
     <aside className="sidebar" ref={sidebarRef}>
-      <Link href={business ? "/tasks" : "/admin"} className="brand" aria-label="西科牛"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>{user && user.role !== "user" ? workspaceLabel(user.role) : "校园互助"}</small></span></Link>
+      <Link href={business ? "/tasks" : "/admin"} className="brand" aria-label="西科牛"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>校园互助</small></span></Link>
       {user && user.status === "active" && <RoleNav user={user} />}
       {user && user.status !== "active" && <>
         <p className="nav-caption">受限访问</p>

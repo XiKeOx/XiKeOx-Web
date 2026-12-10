@@ -1134,7 +1134,9 @@ h1 {
   max-width: 640px;
   margin: 0 auto;
 }
-.page-heading:has(+ .form-layout.single) {
+.page-heading:has(+ .form-layout.single),
+.page-heading:has(+ .empty-state),
+.page-heading:has(+ .global-error) {
   max-width: 640px;
   margin-left: auto;
   margin-right: auto;
@@ -2084,11 +2086,11 @@ h1 {
     background: #fff;
   }
 }
-@media(max-width:700px) {
-  .admin-expanded-cell .admin-panel,
-  .admin-expanded-cell .admin-reason {
-    width: calc(100vw - 32px);
-    max-width: calc(100vw - 32px);
+@media(max-width:800px) {
+  .admin-expanded-cell > .admin-panel,
+  .admin-expanded-cell > .admin-reason {
+    width: min(100%, calc(100vw - var(--sidebar) - 32px));
+    max-width: min(100%, calc(100vw - var(--sidebar) - 32px));
     position: sticky;
     left: 0;
     box-sizing: border-box;
@@ -3127,7 +3129,7 @@ h1 {
   font-size: 12px;
   font-weight: 600;
   color: #54684b;
-  padding: 0;
+  padding: 8px 0;
 }
 .timeline .disclosure-panel {
   padding-top: 0;

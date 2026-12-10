@@ -74,7 +74,9 @@ export function readDemo(): DemoState {
       void review_note;
       return { ...rest, status: "待接单" as TaskStatus };
     });
-    if (migrated) saveDemo(state);
+    if (migrated) {
+      try { saveDemo(state); } catch { /* 迁移只影响内存视图, 存储不可写时仍允许本次读取 */ }
+    }
     return state;
   } catch { throw new Error("演示数据格式不正确。请点击“重置演示数据”重新载入示例；已有演示记录将被清除。"); }
 }
