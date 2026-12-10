@@ -52,7 +52,7 @@ export function AppealForm({ displayName, restricted }: { displayName: string; r
           <legend>01 / 申诉内容</legend>
           <AuthFieldGroup>
             <AuthTextField id="appeal-title" label="申诉标题" name="title" placeholder="用一句话说明申诉事项" maxLength={TITLE_MAX_LENGTH} value={title} onChange={event => { setTitle(event.target.value); setErrors(previous => ({ ...previous, title: undefined })); }} error={errors.title} hint={"2到" + TITLE_MAX_LENGTH + "字"} />
-            <AuthTextArea id="appeal-body" label="申诉说明" name="body" rows={7} placeholder="说明账号被停用的时间、当时的使用场景，以及希望核实的情况。请勿填写口令、验证码等敏感信息。" maxLength={BODY_MAX_LENGTH} value={body} onChange={event => { setBody(event.target.value); setErrors(previous => ({ ...previous, body: undefined })); }} error={errors.body} hint={"10到" + BODY_MAX_LENGTH + "字"} />
+            <AuthTextArea id="appeal-body" label="申诉说明" name="body" rows={7} placeholder="说明账号被停用的时间、当时的使用场景，以及希望核实的情况。请勿填写密码、验证码等敏感信息。" maxLength={BODY_MAX_LENGTH} value={body} onChange={event => { setBody(event.target.value); setErrors(previous => ({ ...previous, body: undefined })); }} error={errors.body} hint={"10到" + BODY_MAX_LENGTH + "字"} />
           </AuthFieldGroup>
         </fieldset>
         <div className="form-submit">

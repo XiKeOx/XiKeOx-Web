@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import { useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { Icon } from "./icons";
 
 /* 认证页面共用构件: 字段分组, 带标签与错误提示的输入框, 内联提示与错误文案。作者: XiKeOx */
@@ -15,11 +15,16 @@ export function AuthFieldGroup({ children }: { children: ReactNode }) {
 type TextFieldProps = { id: string; label: string; error?: string; hint?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "aria-invalid" | "aria-describedby">;
 
 export function AuthTextField({ id, label, error, hint, ...props }: TextFieldProps) {
+  const [visible, setVisible] = useState(false);
+  const isPassword = props.type === "password";
   const describedBy = [hint ? id + "-hint" : "", error ? "error-" + id : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div className="field">
       <label htmlFor={id}>{label} <span>*</span></label>
-      <input id={id} aria-invalid={!!error} aria-describedby={describedBy} {...props} />
+      <div className={isPassword ? "password-input" : undefined}>
+        <input id={id} aria-invalid={!!error} aria-describedby={describedBy} {...props} type={isPassword && visible ? "text" : props.type} />
+        {isPassword && <button className="password-toggle" type="button" disabled={props.disabled} aria-label={(visible ? "隐藏" : "显示") + label} aria-controls={id} aria-pressed={visible} onClick={() => setVisible(value => !value)}>{visible ? "隐藏" : "显示"}</button>}
+      </div>
       {hint ? <small id={id + "-hint"}>{hint}</small> : null}
       {error ? <span className="field-error" id={"error-" + id}>{error}</span> : null}
     </div>

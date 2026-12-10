@@ -8,7 +8,7 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, SESSION_COOKIE_NAME } from "@
 import type { Role } from "@/lib/roles";
 import { nextPathForRole } from "@/lib/redirect";
 
-/* 本人修改口令: 校验当前口令后更新摘要, 清除强制改密标记, 仅保留当前会话。作者: XiKeOx */
+/* 本人修改密码: 校验当前密码后更新摘要, 清除强制改密标记, 仅保留当前会话。作者: XiKeOx */
 
 type PasswordBody = { current_password?: string; new_password?: string; next?: string };
 
@@ -24,20 +24,20 @@ function returnTarget(raw: unknown, role: Role): string {
 export async function POST(request: Request) {
   return serve(async () => {
     const user = await requireUser();
-    if (user.role === "developer") throw new ApiError(403, "开发者账号口令只能通过后端配置修改");
+    if (user.role === "developer") throw new ApiError(403, "开发者账号密码只能通过后端配置修改");
     const body = await readJson<PasswordBody>(request);
     const currentPassword = body.current_password || "";
     const newPassword = body.new_password || "";
-    if (!currentPassword || !newPassword) throw new ApiError(400, "请填写当前口令与新口令");
+    if (!currentPassword || !newPassword) throw new ApiError(400, "请填写当前密码与新密码");
     if (newPassword.length < PASSWORD_MIN_LENGTH || newPassword.length > PASSWORD_MAX_LENGTH) {
-      throw new ApiError(400, "新口令长度须在" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位之间");
+      throw new ApiError(400, "新密码长度须在" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位之间");
     }
-    if (currentPassword === newPassword) throw new ApiError(400, "新口令不能与当前口令相同");
+    if (currentPassword === newPassword) throw new ApiError(400, "新密码不能与当前密码相同");
     const stored = await getPool().query("SELECT password_hash, created_at FROM users WHERE user_id = $1", [user.user_id]);
     const storedHash = stored.rows[0]?.password_hash;
     const createdAt = stored.rows[0]?.created_at;
     if (typeof storedHash !== "string" || !(await verifyPassword(currentPassword, storedHash, createdAt))) {
-      throw new ApiError(400, "当前口令不正确");
+      throw new ApiError(400, "当前密码不正确");
     }
     const passwordHash = await hashPassword(newPassword, createdAt);
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value || "";
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
           "UPDATE users SET password_hash = $1, must_change_password = FALSE, updated_at = now() WHERE user_id = $2",
           [passwordHash, user.user_id],
         );
-        /* 口令变更后清除其他会话, 当前设备保持登录 */
+        /* 密码变更后清除其他会话, 当前设备保持登录 */
         const removed = token ? await client.query("DELETE FROM sessions WHERE user_id = $1 AND token <> $2", [user.user_id, token]) : null;
         await writeAudit({
           actorId: user.user_id,

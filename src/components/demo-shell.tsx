@@ -8,7 +8,7 @@ import { ConfirmButton } from "./ui";
 import { useTasks } from "./task-provider";
 import { DEMO_USERS } from "@/lib/client/demo";
 import { ROLE_LABELS } from "@/lib/roles";
-import { FRONTEND_AUTHOR, PROJECT_AUTHOR } from "@/lib/tasks";
+import { PROJECT_AUTHOR } from "@/lib/tasks";
 
 /* 演示区外框: 只承载任务大厅, 发布, 我的任务与详情, 与正式站点的导航和数据完全隔离。作者: XiKeOx */
 
@@ -46,7 +46,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
         <div className="demo-banner"><Icon name="info" size={16} /><span>演示模式：任务与身份均为示例，数据仅保存在此浏览器。需要真实账号、审核与工单请返回正式入口。</span></div>
         {children}
       </main>
-      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 演示数据</span><span>前端实现：{FRONTEND_AUTHOR}</span></footer>
+      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 演示数据</span></footer>
     </div>
     {toast && <div className={`toast ${toast.kind}`} role={toast.kind === "error" ? "alert" : "status"}><Icon name={toast.kind === "error" ? "info" : "check"} /><span>{toast.message}</span><button type="button" className="icon-button" aria-label="关闭提示" onClick={dismissToast}><Icon name="close" size={17} /></button></div>}
   </div>;

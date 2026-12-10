@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
-import { FRONTEND_AUTHOR, PROJECT_AUTHOR, type User } from "@/lib/tasks";
+import { PROJECT_AUTHOR, type User } from "@/lib/tasks";
 import { Icon, type IconName } from "./icons";
 import NotificationBadge from "./notification-badge";
 
@@ -109,7 +109,7 @@ export function AdminShell({ user, children }: { user: User; children: ReactNode
         <div className="topbar-actions"><span className={`admin-role-badge role-${user.role}`}>{ROLE_LABELS[user.role]}</span><span className="avatar">{user.display_name.slice(0, 1) || "管"}</span><span className="identity-name">{user.display_name}<small>{user.user_id}</small></span></div>
       </header>
       <main id="main-content" tabIndex={-1} className="content-area">{children}</main>
-      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 管理端</span><span>前端实现：{FRONTEND_AUTHOR}</span></footer>
+      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 管理端</span></footer>
     </div>
   </div>;
 }

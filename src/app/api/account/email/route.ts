@@ -9,7 +9,7 @@ import { currentEmail, emailInUse, emailVerificationEnabled, verifyEmailCode } f
 import { isEmail, normalizeEmail } from "@/lib/server/mailer";
 import { safeNotifyEvent } from "@/lib/server/notify-events";
 
-/* 当前邮箱读取与变更: 变更必须同时提供新邮箱验证码与当前口令, 成功后清除其他会话。作者: XiKeOx */
+/* 当前邮箱读取与变更: 变更必须同时提供新邮箱验证码与当前密码, 成功后清除其他会话。作者: XiKeOx */
 
 export async function GET() {
   return serve(async () => {
@@ -29,7 +29,7 @@ export async function PATCH(request: Request) {
     const password = typeof body.password === "string" ? body.password : "";
     const verificationRequired = emailVerificationEnabled();
     if (!isEmail(email)) throw new ApiError(400, "请填写有效的邮箱地址");
-    if (!password) throw new ApiError(400, "请输入当前口令");
+    if (!password) throw new ApiError(400, "请输入当前密码");
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value || "";
     const current = await withClient(async client => {
       const result = await client.query("SELECT email, password_hash, created_at FROM users WHERE user_id = $1", [user.user_id]);
@@ -38,7 +38,7 @@ export async function PATCH(request: Request) {
     if (!current) throw new ApiError(404, "账号不存在");
     if (current.email && normalizeEmail(current.email) === email) throw new ApiError(400, "新邮箱与当前邮箱相同");
     if (await emailInUse(email, user.user_id)) throw new ApiError(409, "该邮箱已被其他账号使用");
-    if (!(await verifyPassword(password, current.password_hash, current.created_at))) throw new ApiError(400, "当前口令不正确");
+    if (!(await verifyPassword(password, current.password_hash, current.created_at))) throw new ApiError(400, "当前密码不正确");
     if (verificationRequired) await verifyEmailCode({ email, purpose: "change", code, userId: user.user_id });
     const saved = await withClient(async client => {
       await client.query("BEGIN");

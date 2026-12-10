@@ -5,14 +5,14 @@ import { DEVELOPER_ACCOUNT } from "@/lib/server/developer.config";
 import { isDeveloperUsername, verifyDeveloperPassword } from "@/lib/server/developer-auth";
 import { clearLoginFailures, loginGate, recordLoginFailure } from "@/lib/server/rate-limit";
 
-/* 开发者独立登录: 用户名与口令缺一不可, 凭证只来自配置文件, 不读取数据库口令。作者: XiKeOx */
+/* 开发者独立登录: 用户名与密码缺一不可, 凭证只来自配置文件, 不读取数据库密码。作者: XiKeOx */
 
 export async function POST(request: Request) {
   return serve(async () => {
     const body = await readJson<{ username?: string; password?: string }>(request);
     const username = (body.username || "").trim();
     const password = body.password || "";
-    if (!username || !password) throw new ApiError(400, "请填写用户名与口令");
+    if (!username || !password) throw new ApiError(400, "请填写用户名与密码");
     const key = "developer:" + username;
     const gate = loginGate(key);
     if (!gate.allowed) {
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     }
     if (!isDeveloperUsername(username) || !verifyDeveloperPassword(password)) {
       recordLoginFailure(key);
-      throw new ApiError(401, "用户名或口令不正确");
+      throw new ApiError(401, "用户名或密码不正确");
     }
     clearLoginFailures(key);
     const exists = await getPool().query("SELECT 1 FROM users WHERE user_id = $1 AND role = 'developer'", [DEVELOPER_ACCOUNT.username]);

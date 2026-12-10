@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     if (!verificationRequired && email && !isEmail(email)) throw new ApiError(400, "请填写有效的邮箱地址");
     if (!(await isSettingEnabled("feature.registration"))) throw new ApiError(403, "系统当前未开放自助注册, 请联系管理员或开发者开通账号");
     if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
-      throw new ApiError(400, "口令长度须在" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位之间");
+      throw new ApiError(400, "密码长度须在" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位之间");
     }
     if (email && await emailInUse(email)) throw new ApiError(409, "该邮箱已被使用");
     const taken = await withClient(client => client.query("SELECT 1 FROM users WHERE user_id = $1", [userId]));
