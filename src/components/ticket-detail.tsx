@@ -97,7 +97,7 @@ export function TicketDetailView({ id }: { id: string }) {
   }
 
   if (loading) return <><Link className="back-link" href="/tickets"><Icon name="back" size={17} />返回我的工单</Link><div className="empty-state" aria-busy="true">正在载入工单详情…</div></>;
-  if (!detail || error) return <><Link className="back-link" href="/tickets"><Icon name="back" size={17} />返回我的工单</Link><EmptyState icon="file" title={error ? "工单暂时无法载入" : "工单不存在或无权查看"} description={error || "工单编号可能不正确，或该工单不属于当前账号。"} action={<button className="button secondary" type="button" onClick={reload}>重试</button>} /></>;
+  if (!detail || error) return <><Link className="back-link" href="/tickets"><Icon name="back" size={17} />返回我的工单</Link><EmptyState tone={error ? "error" : "neutral"} icon="file" title={error ? "工单暂时无法载入" : "工单不存在或无权查看"} description={error || "工单编号可能不正确，或该工单不属于当前账号。"} action={<button className="button secondary" type="button" onClick={reload}>重试</button>} /></>;
 
   const permissions = detail.permissions;
   const canReply = permissions.can_reply;
@@ -111,7 +111,7 @@ export function TicketDetailView({ id }: { id: string }) {
     <Link className="back-link" href="/tickets"><Icon name="back" size={17} />返回我的工单</Link>
     <div className="detail-heading">
       <div>
-        <span className="eyebrow">TICKET DETAILS</span>
+
         <h1>{detail.title}</h1>
         <p className="muted">{TICKET_TYPE_LABELS[detail.type]} · {detail.ticket_id}</p>
       </div>

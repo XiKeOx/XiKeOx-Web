@@ -95,7 +95,7 @@ export function SystemConsole({ viewer }: { viewer: { display_name: string; role
     <div className="admin-stack">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">SYSTEM OPERATIONS</p>
+
           <h1>系统运维</h1>
           <p className="muted">当前身份: {ROLE_LABELS.developer} {viewer.display_name} · 健康检查每 30 秒刷新一次</p>
         </div>
@@ -185,7 +185,7 @@ export function SystemConsole({ viewer }: { viewer: { display_name: string; role
         <div className="admin-panel-head">
           <div>
             <h2>功能开关</h2>
-            <p>修改立即生效并写入业务审计, 同时记录一条系统级日志; 变更需二次点击确认。</p>
+            <p>变更需再次点击确认。</p>
           </div>
         </div>
         <div className={styles.switchList}>

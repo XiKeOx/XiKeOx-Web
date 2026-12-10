@@ -98,7 +98,7 @@ export function AuditView({ actor }: { actor: User }) {
 
   return <div className="admin-stack">
     <div className="page-heading">
-      <div><p className="eyebrow">AUDIT TRAIL</p><h1>审计日志</h1><p className="muted">只读检索管理动作留痕, 记录只追加, 不提供删除入口。共 {total} 条记录。</p></div>
+      <div><h1>审计日志</h1><p className="muted">只读检索管理动作留痕, 记录只追加, 不提供删除入口。共 {total} 条记录。</p></div>
       <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
@@ -117,12 +117,12 @@ export function AuditView({ actor }: { actor: User }) {
         <thead><tr><th scope="col">时间</th><th scope="col">操作者</th><th scope="col">角色</th><th scope="col">动作</th><th scope="col">对象</th><th scope="col">详情</th></tr></thead>
         <tbody>
           {loading ? <tr><td colSpan={6} className="admin-empty">正在加载审计记录</td></tr>
-            : rows.length === 0 ? <tr><td colSpan={6} className="admin-empty">没有符合条件的审计记录</td></tr>
+            : rows.length === 0 ? <tr><td colSpan={6} className={"admin-empty" + (applied.from || applied.to || applied.actor || applied.action ? " empty" : "")}>没有符合条件的审计记录</td></tr>
             : rows.map(row => <tr key={row.log_id}>
               <td>{formatDate(row.created_at)}</td>
               <td>{row.actor_name || "—"}<span className="admin-sub">{row.actor_id}</span></td>
               <td>{isRole(row.actor_role) ? ROLE_LABELS[row.actor_role] : row.actor_role}</td>
-              <td>{ACTION_LABELS[row.action] || row.action}<span className="admin-sub">{row.action}</span></td>
+              <td>{ACTION_LABELS[row.action] || row.action}{!ACTION_LABELS[row.action] && <span className="admin-sub">{row.action}</span>}</td>
               <td>{row.target_type}<span className="admin-sub">{row.target_id || "—"}</span></td>
               <td><span className="admin-detail" title={detailText(row.detail)}>{detailText(row.detail)}</span></td>
             </tr>)}

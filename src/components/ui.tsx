@@ -24,11 +24,11 @@ export function ConfirmButton({ children, onConfirm, disabled, className = "butt
   return <button type="button" disabled={disabled} className={`${className} ${armed ? "armed" : ""}`} onClick={() => { if (armed) { setArmed(false); onConfirm(); } else setArmed(true); }} aria-label={armed ? `${confirmText}，3秒内再次点击` : undefined}>{armed ? confirmText : children}</button>;
 }
 
-export function EmptyState({ title, description, icon = "bag", action }: { title: string; description: string; icon?: IconName; action?: ReactNode }) {
-  return <div className="empty-state"><span className="empty-icon"><Icon name={icon} size={30} /></span><h2>{title}</h2><p>{description}</p>{action}</div>;
+export function EmptyState({ title, description, icon = "bag", action, tone = "neutral" }: { title: string; description: string; icon?: IconName; action?: ReactNode; tone?: "neutral" | "error" }) {
+  return <div className={"empty-state" + (tone === "error" ? " error" : "")} role={tone === "error" ? "alert" : undefined}><span className="empty-icon"><Icon name={icon} size={30} /></span><h2>{title}</h2><p>{description}</p>{action}</div>;
 }
 export function LoadingCards() { return <div className="task-grid" aria-label="正在加载任务" aria-busy="true">{[1, 2, 3, 4].map(i => <div className="task-card skeleton" key={i}><div /><div /><div /><div /></div>)}</div>; }
-export function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
-  return <div className="page-heading"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="muted">{description}</p></div>{action}</div>;
+export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+  return <div className="page-heading"><div><h1>{title}</h1><p className="muted">{description}</p></div>{action}</div>;
 }
 export function BackLink({ href = "/tasks", label = "返回任务大厅" }: { href?: string; label?: string }) { return <Link className="back-link" href={href}><Icon name="back" size={17} />{label}</Link>; }

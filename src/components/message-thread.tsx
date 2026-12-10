@@ -152,7 +152,7 @@ export function ConversationInbox() {
     <style>{styles}</style>
     <div className="page-heading">
       <div>
-        <p className="eyebrow">站内信</p>
+
         <h1>会话</h1>
         <p className="muted">任务被接单或工单受理后，会在这里出现与参与人的会话；用户之间不能主动发起私信。</p>
       </div>
@@ -162,7 +162,7 @@ export function ConversationInbox() {
     </div>
     {staff && <StaffComposer onCreated={id => { window.location.assign("/messages/" + encodeURIComponent(id)); }} />}
     {unread > 0 && <div className="xv-toolbar"><span className="xv-count">{unread > 99 ? "99+" : unread}</span><span className="muted" style={{ fontSize: 11 }}>个会话有未读消息，打开会话后自动更新已读位置。</span></div>}
-    {error ? <div className="empty-state" role="alert">
+    {error ? <div className="empty-state error" role="alert">
       <span className="empty-icon"><Icon name="info" size={30} /></span>
       <h2>暂时无法载入会话</h2>
       <p>{error}</p>
@@ -291,7 +291,7 @@ export default function MessageThread({ conversationId }: { conversationId: stri
     <Link className="back-link" href="/messages"><Icon name="back" size={17} />返回会话列表</Link>
     <div className="page-heading">
       <div>
-        <p className="eyebrow">{TYPE_LABELS[conversation.type]}</p>
+
         <h1>{conversation.title}</h1>
         <p className="muted">
           参与人：{conversation.members.map(member => member.display_name).join("、")}

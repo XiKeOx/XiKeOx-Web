@@ -37,6 +37,7 @@ export function UsersView({ actor }: { actor: User }) {
   const [draftRoles, setDraftRoles] = useState<Record<string, Role>>({});
   const [credential, setCredential] = useState<Credential | null>(null);
   const [createForm, setCreateForm] = useState<{ user_id: string; display_name: string; role: Role }>({ user_id: "", display_name: "", role: "user" });
+  const [createErrors, setCreateErrors] = useState<{ user_id?: string; display_name?: string }>({});
   const [creating, setCreating] = useState(false);
   const requestId = useRef(0);
   const isDeveloper = actor.role === "developer";
@@ -139,16 +140,18 @@ export function UsersView({ actor }: { actor: User }) {
 
   async function submitCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!createForm.user_id.trim() || !createForm.display_name.trim()) {
-      setNotice({ message: "请填写学号与昵称", kind: "error" });
-      return;
-    }
+    const fieldErrors: { user_id?: string; display_name?: string } = {};
+    if (!createForm.user_id.trim()) fieldErrors.user_id = "请填写学号";
+    if (!createForm.display_name.trim()) fieldErrors.display_name = "请填写昵称";
+    setCreateErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length) return;
     setCreating(true);
     try {
       const data = await adminRequest<TemporaryCredential>("/api/dev/users", { method: "POST", body: JSON.stringify(createForm) });
       setCredential({ user_id: data.user.user_id, password: data.temporary_password });
       setNotice({ message: "已创建账号 " + data.user.user_id + ", 请转交临时密码", kind: "success" });
       setCreateForm({ user_id: "", display_name: "", role: "user" });
+      setCreateErrors({});
       if (page !== 1) setPage(1); else await load();
     } catch (error) {
       setNotice({ message: describeError(error), kind: "error" });
@@ -169,23 +172,23 @@ export function UsersView({ actor }: { actor: User }) {
 
   return <div className="admin-stack">
     <div className="page-heading">
-      <div><p className="eyebrow">ACCOUNT GOVERNANCE</p><h1>账号管理</h1><p className="muted">管理员可调整普通用户与审核员; 开发者可创建账号并调整管理员。所有写操作写入审计。</p></div>
+      <div><h1>账号管理</h1><p className="muted">管理员可调整普通用户与审核员; 开发者可创建账号并调整管理员。所有写操作写入审计。</p></div>
       <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
     {credential && <div className="admin-secret"><Icon name="info" size={18} /><span>账号 <strong>{credential.user_id}</strong> 的临时密码:</span><code>{credential.password}</code><button type="button" className="text-button" onClick={() => void copyCredential()}>复制</button><button type="button" className="icon-button" aria-label="关闭临时密码提示" onClick={() => setCredential(null)}><Icon name="close" size={16} /></button><p>临时密码仅显示一次, 请通过安全渠道转交; 该账号首次登录必须先修改密码。</p></div>}
 
     {isDeveloper ? <section className="admin-panel">
-      <div className="admin-panel-head"><div><h2>创建账号</h2><p>角色只能是普通用户, 审核员或管理员; 页面与接口均不提供创建开发者账号的入口。</p></div></div>
+      <div className="admin-panel-head"><div><h2>创建账号</h2><p>角色可选普通用户、审核员或管理员。</p></div></div>
       <form onSubmit={event => void submitCreate(event)}>
         <div className="admin-form-grid">
-          <label className="admin-field">学号<input value={createForm.user_id} maxLength={32} autoComplete="off" placeholder="4到32位字母, 数字, 下划线或连字符" onChange={event => setCreateForm(prev => ({ ...prev, user_id: event.target.value }))} /></label>
-          <label className="admin-field">昵称<input value={createForm.display_name} maxLength={20} autoComplete="off" placeholder="1到20字" onChange={event => setCreateForm(prev => ({ ...prev, display_name: event.target.value }))} /></label>
+          <label className="admin-field">学号<input value={createForm.user_id} maxLength={32} autoComplete="off" placeholder="4到32位字母, 数字, 下划线或连字符" aria-invalid={!!createErrors.user_id} aria-describedby={createErrors.user_id ? "create-user-id-error" : undefined} onChange={event => { setCreateForm(prev => ({ ...prev, user_id: event.target.value })); setCreateErrors(prev => ({ ...prev, user_id: undefined })); }} />{createErrors.user_id && <span className="field-error" id="create-user-id-error">{createErrors.user_id}</span>}</label>
+          <label className="admin-field">昵称<input value={createForm.display_name} maxLength={20} autoComplete="off" placeholder="1到20字" aria-invalid={!!createErrors.display_name} aria-describedby={createErrors.display_name ? "create-display-name-error" : undefined} onChange={event => { setCreateForm(prev => ({ ...prev, display_name: event.target.value })); setCreateErrors(prev => ({ ...prev, display_name: undefined })); }} />{createErrors.display_name && <span className="field-error" id="create-display-name-error">{createErrors.display_name}</span>}</label>
           <label className="admin-field">角色<select value={createForm.role} onChange={event => setCreateForm(prev => ({ ...prev, role: event.target.value as Role }))}>{ASSIGNABLE_ROLES.map(role => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}</select></label>
           <div className="admin-form-actions"><button type="submit" className="button primary" disabled={creating}>{creating ? "正在创建" : "创建账号"}</button></div>
         </div>
       </form>
-    </section> : <p className="admin-hint">当前身份为管理员: 可以调整普通用户与审核员, 不能创建账号, 也不能操作管理员或开发者账号。创建账号与管理员角色调整仅开发者可用。</p>}
+    </section> : <p className="admin-hint">创建账号与管理员角色调整需要开发者身份。</p>}
 
     <section className="admin-panel">
       <div className="admin-panel-head"><div><h2>账号列表</h2><p>按学号或昵称检索, 支持角色与状态筛选; 共 {total} 个账号。</p></div></div>
@@ -201,7 +204,7 @@ export function UsersView({ actor }: { actor: User }) {
         <thead><tr><th scope="col">学号</th><th scope="col">昵称</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col">认证</th><th scope="col">创建时间</th><th scope="col">会话</th><th scope="col">操作</th></tr></thead>
         <tbody>
           {loading ? <tr><td colSpan={8} className="admin-empty">正在加载账号列表</td></tr>
-            : rows.length === 0 ? <tr><td colSpan={8} className="admin-empty">没有符合条件的账号, 可调整筛选或关键字后重试</td></tr>
+            : rows.length === 0 ? <tr><td colSpan={8} className={"admin-empty" + (appliedKeyword || roleFilter || statusFilter ? " empty" : "")}>没有符合条件的账号, 可调整筛选或关键字后重试</td></tr>
             : rows.map(row => {
               const allowed = manageable(row);
               const nextRole = draftRoles[row.user_id] ?? row.role;
@@ -218,7 +221,7 @@ export function UsersView({ actor }: { actor: User }) {
                   <ConfirmButton className="button compact secondary" confirmText="确认禁用" disabled={!allowed || !!busy} onConfirm={() => void toggleStatus(row)}>{row.status === "active" ? "禁用" : "启用"}</ConfirmButton>
                   <ConfirmButton className="button compact secondary" confirmText="确认重置密码" disabled={!allowed || !!busy} onConfirm={() => void resetPassword(row)}>重置密码</ConfirmButton>
                   <ConfirmButton className="button compact secondary" confirmText="确认强制下线" disabled={!allowed || !!busy} onConfirm={() => void revokeSessions(row)}>强制下线</ConfirmButton>
-                  {!allowed && <span className="admin-sub">{row.user_id === actor.user_id ? "本人账号" : row.role === "developer" ? "仅后端配置" : "仅开发者可操作"}</span>}
+                  {!allowed && <span className="admin-sub">{row.user_id === actor.user_id ? "本人账号" : "仅开发者可操作"}</span>}
                 </div></td>
               </tr>;
             })}

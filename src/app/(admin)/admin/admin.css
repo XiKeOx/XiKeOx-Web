@@ -336,6 +336,18 @@
   font-size: 12px;
 }
 
+.admin-empty.empty {
+  color: #963e37;
+  background: #fff8f5;
+  border-color: #e2bab1 !important;
+}
+.admin-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #3f5143;
+  font-size: 12px;
+  font-weight: 600;
+}
 .admin-empty {
   padding: 38px 16px;
   text-align: center;

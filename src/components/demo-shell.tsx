@@ -30,7 +30,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
     </aside>
     <div className="main-frame">
       <header className="topbar">
-        <div className="campus-label"><Icon name="pin" size={17} /><span>演示环境</span><span className="topbar-separator" /><span className="mode-badge demo">演示数据</span></div>
+        <div className="campus-label"><Icon name="pin" size={17} /><span className="mode-badge demo">演示数据</span></div>
         <div className="topbar-actions">
           <span className="avatar">{user?.display_name.slice(0, 1) || "访"}</span>
           <label className="identity-control"><span>演示身份</span><select aria-label="切换演示身份" value={user?.user_id || DEMO_USERS[0].user_id} disabled={!!pending || loading} onChange={event => switchUser(event.target.value)}>{DEMO_USERS.map(actor => <option key={actor.user_id} value={actor.user_id}>{actor.display_name} · {ROLE_LABELS[actor.role]}</option>)}</select></label>
@@ -49,7 +49,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
           ? <div className="global-error" role="alert"><Icon name="info" size={30} /><h1>演示数据无法载入</h1><p>{error}</p><div className="demo-error-actions"><button className="button primary" type="button" disabled={refreshing} onClick={() => void refresh()}>{refreshing ? "正在重试…" : "重试"}</button><ConfirmButton className="button secondary" disabled={!!pending} onConfirm={reset} confirmText="确认清除演示记录">重置演示数据</ConfirmButton></div></div>
           : children}
       </main>
-      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR}</span><span>前端实现：{FRONTEND_AUTHOR}</span></footer>
+      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR}</span></footer>
     </div>
     {toast && <div className={`toast ${toast.kind}`} role={toast.kind === "error" ? "alert" : "status"}><Icon name={toast.kind === "error" ? "info" : "check"} /><span>{toast.message}</span><button type="button" className="icon-button" aria-label="关闭提示" onClick={dismissToast}><Icon name="close" size={17} /></button></div>}
   </div>;

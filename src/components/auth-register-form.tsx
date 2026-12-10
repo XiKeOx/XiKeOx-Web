@@ -28,7 +28,7 @@ export function RegisterForm({ emailVerificationEnabled = true, registrationEnab
   /* 注册开关关闭时只渲染空态, 不渲染任何可提交的表单与邮箱字段 */
   if (!registrationEnabled) {
     return <>
-      <PageHeading eyebrow="SIGN UP" title="注册西科牛" description="自助注册由管理员统一开关控制，当前已关闭。" />
+      <PageHeading title="注册西科牛" description="自助注册由管理员统一开关控制，当前已关闭。" />
       <EmptyState icon="shield" title="系统当前未开放自助注册" description="账号改由管理员或开发者按流程开通；已有账号的同学可直接登录。" action={<Link className="button secondary" href="/login"><Icon name="back" size={17} />返回登录</Link>} />
     </>;
   }
@@ -75,8 +75,8 @@ export function RegisterForm({ emailVerificationEnabled = true, registrationEnab
   }
 
   return <>
-    <PageHeading eyebrow="SIGN UP" title="注册西科牛" description={emailVerificationEnabled ? "用学号与邮箱创建账号，完成后即可发布求助与接单。" : "用学号创建账号，完成后即可发布求助与接单。"} />
-    <div className="form-layout">
+    <PageHeading title="注册西科牛" description={emailVerificationEnabled ? "用学号与邮箱创建账号，完成后即可发布求助与接单。" : "用学号创建账号，完成后即可发布求助与接单。"} />
+    <div className="form-layout single">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>
           <legend>01 / 账号信息</legend>
@@ -97,7 +97,7 @@ export function RegisterForm({ emailVerificationEnabled = true, registrationEnab
               </div>
               <small id="register-code-hint">先填写邮箱并获取验证码，验证码 10 分钟内有效</small>
               {errors.code ? <span className="field-error" id="error-register-code">{errors.code}</span> : null}
-              {codeNotice && <span className={codeNotice.startsWith("验证码已发送") ? "form-caption" : "field-error"} role="status">{codeNotice}</span>}
+              {codeNotice && <span className={codeNotice.startsWith("验证码已发送") ? "field-success" : "field-error"} role="status">{codeNotice}</span>}
             </div>
           </AuthFieldGroup>
         </fieldset>}
@@ -111,29 +111,9 @@ export function RegisterForm({ emailVerificationEnabled = true, registrationEnab
         <div className="form-submit">
           <AuthAlert>{message}</AuthAlert>
           <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="plus" size={18} />{pending ? "正在注册…" : "注册"}</button>
-          <p className="form-caption">注册后即可发布求助、接单并跟进任务进度。</p>
           <p className="form-caption">已有账号？<Link className="text-button" href="/login">返回登录</Link></p>
         </div>
       </form>
-      <aside className="form-aside">
-        <div className="how-it-works">
-          <Icon name="person" size={28} />
-          <h2>加入西科牛，<br />校园互助更方便。</h2>
-          <p>发布需要帮忙的小事，也可以接下顺路的任务，和同学一起让校园生活更方便。</p>
-          <ul><li>发布求助与接单前，请认真阅读任务说明</li><li>学号即登录账号，请妥善保管</li>{emailVerificationEnabled ? <li>邮箱用于验证与安全通知，不会公开展示</li> : <li>可在个人设置中绑定邮箱</li>}<li>跑腿费线下当面结算</li></ul>
-        </div>
-        <div className="safety-note">
-          <Icon name="info" />
-          {emailVerificationEnabled ? <>
-            <h3>邮箱验证</h3>
-            <p>验证码只发送到你填写的邮箱，10 分钟内有效且只能使用一次；请勿把验证码转发给他人。</p>
-          </> : <>
-            <h3>账号安全</h3>
-            <p>请妥善保管密码，注册后可在个人设置中绑定邮箱。</p>
-          </>}
-          <span>请勿在昵称或任务说明中填写手机号、取件码等隐私信息。</span>
-        </div>
-      </aside>
     </div>
   </>;
 }

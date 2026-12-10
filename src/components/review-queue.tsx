@@ -74,7 +74,7 @@ function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTa
     </dl>
     <div className="detail-note"><h3>物品说明</h3><p>{task.item_note || "发布者未填写额外说明。"}</p></div>
     {pendingReview && <div className="admin-reason" style={{ margin: "16px 0 0", maxWidth: "none", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
-      <label htmlFor={"review-note-" + task.order_id} className="admin-hint">审核意见：通过与驳回都必填，最多200字，发布者可见</label>
+      <label htmlFor={"review-note-" + task.order_id} className="admin-label">审核意见：通过与驳回都必填，最多200字，发布者可见</label>
       <textarea id={"review-note-" + task.order_id} rows={3} maxLength={200} value={note} disabled={busy} placeholder="写明判定依据，驳回后发布者可见" onChange={event => onNote(task.order_id, event.target.value)} />
       <div className="admin-reason-actions">
         <ConfirmButton className="button primary compact" disabled={busy || !note.trim()} onConfirm={() => onDecide(task, "approve")} confirmText="确认通过并上架">通过并上架</ConfirmButton>
@@ -83,7 +83,7 @@ function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTa
     </div>}
     {takedownable && <div className="admin-reason" style={{ margin: "16px 0 0", maxWidth: "none", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
       <p className="admin-hint">该任务已上架，如内容违规可直接下架。下架后任务进入已取消，发布者不能重新提交同一任务。</p>
-      <label htmlFor={"takedown-reason-" + task.order_id} className="admin-hint">下架原因：必填，最多200字，发布者可见</label>
+      <label htmlFor={"takedown-reason-" + task.order_id} className="admin-label">下架原因：必填，最多200字，发布者可见</label>
       <textarea id={"takedown-reason-" + task.order_id} rows={3} maxLength={200} value={reason} disabled={busy} placeholder="写明违规依据，例如 虚假信息或诱导线下交易" onChange={event => onReason(task.order_id, event.target.value)} />
       <div className="admin-reason-actions">
         <ConfirmButton className="button danger compact" disabled={busy || !reason.trim()} onConfirm={() => onTakeDown(task, reason)} confirmText="确认下架任务">下架任务</ConfirmButton>
@@ -174,13 +174,12 @@ export function ReviewQueueView() {
   }
 
   return <>
-    <PageHeading eyebrow="REVIEW WORKBENCH" title="任务审核" description="通过后任务进入待接单大厅，驳回需写明理由。全部队列同时展示已上架任务，可直接下架违规内容。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
+    <PageHeading title="任务审核" description="通过后任务进入待接单大厅，驳回需写明理由。全部队列同时展示已上架任务，可直接下架违规内容。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
     <div className="my-task-tabs" aria-label="审核队列状态筛选">{FILTER_TABS.map(value => <button key={value} type="button" className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>)}</div>
     {error ? <div className="admin-error" role="alert"><Icon name="info" size={16} /><span>{error}</span><button type="button" className="button secondary compact" onClick={reload}>重试</button></div>
       : loading ? <div className="admin-empty" aria-busy="true">正在载入审核队列…</div>
       : tasks.length === 0 ? <div className="admin-empty">{filter === "待审核" ? "当前没有待审核任务，队列已清空。" : "该筛选下没有任务记录。"}</div>
       : <div className="admin-stack">{tasks.map(task => <ReviewCard key={task.order_id} task={task} note={notes[task.order_id] || ""} reason={reasons[task.order_id] || ""} busy={pending === task.order_id} onNote={updateNote} onReason={updateReason} onDecide={(current, decision) => void decide(current, decision)} onTakeDown={(current, reason) => void takeDown(current, reason)} />)}</div>}
-    <p className="admin-hint" style={{ marginTop: 18 }}>审核记录写入审计日志：task.review.approve, task.review.reject, task.review.takedown。全部队列包含待审核, 待接单, 已接单, 进行中, 待确认与已驳回，已完成与已取消只在任务治理中查看。</p>
     <AdminNotice notice={notice} onClose={() => setNotice(null)} />
   </>;
 }

@@ -19,6 +19,9 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
   const [currentEmail, setCurrentEmail] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState("");
+  /* 读取令牌与加载态: 重试时只接受最近一次请求的结果 */
+  const loadToken = useRef(0);
+  const loading = loadState === "loading";
   const { email, updateEmail, code, setCode, codeNotice, codeSending, cooldown, requestCode: sendCode } = useEmailCode(sendEmailChangeCode);
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; code?: string; password?: string }>({});
@@ -87,8 +90,8 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
   }
 
   return <>
-    <PageHeading eyebrow="ACCOUNT SETTINGS" title="个人设置" description="管理账号绑定的邮箱。邮箱用于注册验证与安全通知，不会在任务中公开。" />
-    <div className="form-layout">
+    <PageHeading title="个人设置" description="管理账号绑定的邮箱。邮箱用于注册验证与安全通知，不会在任务中公开。" />
+    <div className="form-layout single">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending || loading}>
           <legend>01 / 当前邮箱</legend>
@@ -119,7 +122,7 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
             </div>
             <small id="settings-code-hint">验证码发送到上面的新邮箱，10 分钟内有效</small>
             {errors.code ? <span className="field-error" id="error-settings-code">{errors.code}</span> : null}
-            {codeNotice && <span className={codeNotice.startsWith("验证码已发送") ? "form-caption" : "field-error"} role="status">{codeNotice}</span>}
+            {codeNotice && <span className={codeNotice.startsWith("验证码已发送") ? "field-success" : "field-error"} role="status">{codeNotice}</span>}
           </div>
           </>}
           <div className="field" style={{ marginTop: 16 }}>
@@ -131,18 +134,6 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
           <p className="form-caption">需要修改登录密码？<Link className="text-button" href="/password">前往修改密码</Link></p>
         </div>
       </form>
-      <aside className="form-aside">
-        <div className="how-it-works">
-          <Icon name="shield" size={28} />
-          <h2>换邮箱，<br />要多一步确认。</h2>
-          <p>更换邮箱需要输入当前密码确认，请先核对新邮箱地址，确保之后能正常收信。</p>
-          <ul>{emailVerificationEnabled ? <><li>验证码只发往新邮箱</li><li>验证码 10 分钟内有效</li><li>必须输入当前密码</li></> : <><li>输入当前密码确认更换</li><li>请确认新邮箱可以正常收信</li></>}<li>变更后其他设备重新登录</li></ul>
-        </div>
-        <div className="safety-note">
-          <Icon name="info" />
-          {emailVerificationEnabled ? <><h3>没有收到验证码</h3><p>请检查垃圾邮件目录，确认邮箱地址无误后再获取一次；同一邮箱 1 分钟内只能发送一次。</p><span>请勿把验证码转发给他人。</span></> : <><h3>核对新邮箱</h3><p>请仔细检查地址，避免绑定到他人的邮箱。</p><span>请勿向他人透露当前密码。</span></>}
-        </div>
-      </aside>
     </div>
     {notice && <div className={`toast ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}><Icon name={notice.kind === "error" ? "info" : "check"} /><span>{notice.message}</span><button type="button" className="icon-button" aria-label="关闭提示" onClick={() => setNotice(null)}><Icon name="close" size={17} /></button></div>}
   </>;

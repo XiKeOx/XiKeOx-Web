@@ -21,9 +21,9 @@ import {
 const SUBMIT_TYPES: TicketType[] = ["report", "dispute", "feedback"];
 
 const TYPE_HINTS: Record<string, string> = {
-  report: "举报违规或虚假的任务内容，处理人为审核员，也可由管理员与开发者兼办。",
-  dispute: "对任务履行有异议，只有任务参与方可以发起，处理人为管理员。",
-  feedback: "提交功能缺陷或使用建议，处理人为开发者，可关联当前页面。",
+  report: "举报违规或虚假的任务内容。",
+  dispute: "对任务履行有异议，只有任务参与方可以发起。",
+  feedback: "提交功能缺陷或使用建议。",
 };
 
 const TASK_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -94,7 +94,7 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
 
   return <>
     <Link className="back-link" href="/tickets"><Icon name="back" size={17} />返回我的工单</Link>
-    <PageHeading eyebrow="NEW TICKET" title="新建工单" description="把情况写清楚，处理人才能准确判断。提交后可在我的工单里跟进进度。" />
+    <PageHeading title="新建工单" description="把情况写清楚，处理人才能准确判断。提交后可在我的工单里跟进进度。" />
     <div className="form-layout">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>
@@ -128,7 +128,7 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
         </fieldset>
         <div className="form-submit">
           <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="send" size={18} />{pending ? "正在提交…" : "提交工单"}</button>
-          <span className="muted form-caption">提交后由对应处理角色受理，处理结论会以公开回复告知。</span>
+          <span className="muted form-caption">提交后可在我的工单中跟进进度。</span>
         </div>
       </form>
       <aside className="form-aside">
@@ -146,9 +146,8 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
         <div className="safety-note">
           <Icon name="shield" />
           <h3>关于处置结果</h3>
-          <p>举报属实会由处理人下架违规任务或移交账号处罚；处置由管理端完成，提交人只能补充说明与撤销工单。</p>
+          <p>举报属实会下架违规任务或移交账号处罚；提交人可补充说明与撤销工单。</p>
         </div>
-        {prefilled && <p className="demo-footnote">本次举报由任务详情页带入关联任务，如需更换任务请在任务详情页重新发起。</p>}
       </aside>
     </div>
     <TicketNotice notice={notice} onClose={dismiss} />

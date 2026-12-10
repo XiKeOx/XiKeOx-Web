@@ -38,7 +38,7 @@ function TargetTaskPanel({ ticket, busy, onTakeDown }: {
   const takedownable = !!task && ["待接单", "已接单", "进行中"].includes(task.status);
   return <section className="admin-panel">
     <div className="admin-panel-head">
-      <div><h2>关联任务</h2><p>处理端可见完整任务字段与送达凭证，提交人页面不展示。</p></div>
+      <div><h2>关联任务</h2></div>
       <div className="admin-actions">
         <span className="admin-badge muted">{ticket.target_id}</span>
         {task && <span className="admin-badge ok">{task.status}</span>}
@@ -210,7 +210,7 @@ export function TicketConsoleView({ id }: { id: string }) {
   }
 
   if (loading) return <><Link className="back-link" href="/admin/tickets"><Icon name="back" size={17} />返回工单中心</Link><div className="admin-empty" aria-busy="true">正在载入工单详情…</div></>;
-  if (!detail || error) return <><Link className="back-link" href="/admin/tickets"><Icon name="back" size={17} />返回工单中心</Link><EmptyState icon="file" title={error ? "工单暂时无法载入" : "工单不存在或无权查看"} description={error || "工单编号可能不正确，或该类型工单不在当前角色的处理范围。"} action={<button className="button secondary" type="button" onClick={reload}>重试</button>} /></>;
+  if (!detail || error) return <><Link className="back-link" href="/admin/tickets"><Icon name="back" size={17} />返回工单中心</Link><EmptyState tone={error ? "error" : "neutral"} icon="file" title={error ? "工单暂时无法载入" : "工单不存在或无权查看"} description={error || "工单编号可能不正确，或该类型工单不在当前角色的处理范围。"} action={<button className="button secondary" type="button" onClick={reload}>重试</button>} /></>;
 
   const permissions = detail.permissions;
   const busy = !!pending;
@@ -220,7 +220,7 @@ export function TicketConsoleView({ id }: { id: string }) {
     <Link className="back-link" href="/admin/tickets"><Icon name="back" size={17} />返回工单中心</Link>
     <div className="detail-heading">
       <div>
-        <span className="eyebrow">TICKET CONSOLE</span>
+
         <h1>{detail.title}</h1>
         <p className="muted">{TICKET_TYPE_LABELS[detail.type]} · {detail.ticket_id}</p>
       </div>
@@ -229,7 +229,7 @@ export function TicketConsoleView({ id }: { id: string }) {
     <div className="admin-stack">
       <section className="admin-panel">
         <div className="admin-panel-head">
-          <div><h2>工单信息</h2><p>内部备注与账号信息只在处理端展示，提交人看不到。</p></div>
+          <div><h2>工单信息</h2></div>
           <div className="admin-actions">
             <span className="admin-badge muted">优先级 {detail.priority}</span>
             <span className={detail.assignee_name ? "admin-badge ok" : "admin-badge warn"}>{detail.assignee_name ? "处理人 " + detail.assignee_name : "尚未认领"}</span>
@@ -253,7 +253,7 @@ export function TicketConsoleView({ id }: { id: string }) {
         <TicketThread messages={detail.messages} events={detail.events} />
       </section>
       <section className="admin-panel">
-        <div className="admin-panel-head"><div><h2>处理操作</h2><p>所有动作都会写入工单事件与审计日志，内部备注不会出现在提交人页面。</p></div></div>
+        <div className="admin-panel-head"><div><h2>处理操作</h2></div></div>
 
         {permissions.can_claim && <div style={{ paddingBottom: 16 }}>
           <p className="admin-hint" style={{ marginBottom: 10 }}>该工单尚未认领，认领后由你负责处理。</p>

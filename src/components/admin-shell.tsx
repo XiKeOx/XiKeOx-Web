@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ROLE_LABELS, type Role } from "@/lib/roles";
+import { ROLE_LABELS } from "@/lib/roles";
 import { PROJECT_AUTHOR, type User } from "@/lib/tasks";
-import { Icon, type IconName } from "./icons";
-import NotificationBadge from "./notification-badge";
+import { Icon } from "./icons";
+import { RoleNav } from "./role-nav";
 
 /* 管理端骨架: 顶部身份栏, 按角色裁剪的导航与页面底部作者信息。
    导航只是体验层, 页面与接口仍各自在服务端判定权限。作者: XiKeOx */
@@ -52,31 +52,9 @@ export function AdminNotice({ notice, onClose }: { notice: AdminNoticeState; onC
   return <div className={`toast ${notice.kind === "error" ? "error" : ""}`} role={notice.kind === "error" ? "alert" : "status"}><Icon name={notice.kind === "error" ? "info" : "check"} /><span>{notice.message}</span><button type="button" className="icon-button" aria-label="关闭提示" onClick={() => closeRef.current()}><Icon name="close" size={17} /></button></div>;
 }
 
-type AdminNavItem = { href: string; label: string; icon: IconName; roles: Role[] };
-
-const REVIEWER_PLUS: Role[] = ["reviewer", "admin", "developer"];
-const ADMIN_PLUS: Role[] = ["admin", "developer"];
-
-/* 入口与权限矩阵一致: 普通用户不可见任何管理端入口, 不存在的入口不渲染 */
-const ADMIN_NAV: AdminNavItem[] = [
-  { href: "/admin", label: "工作台", icon: "grid", roles: REVIEWER_PLUS },
-  { href: "/admin/review", label: "审核工作台", icon: "check", roles: REVIEWER_PLUS },
-  { href: "/admin/tickets", label: "工单中心", icon: "send", roles: REVIEWER_PLUS },
-  { href: "/admin/users", label: "账号管理", icon: "person", roles: ADMIN_PLUS },
-  { href: "/admin/tasks", label: "任务管理", icon: "box", roles: ADMIN_PLUS },
-  { href: "/admin/audit", label: "审计日志", icon: "shield", roles: ADMIN_PLUS },
-  { href: "/admin/logs", label: "分级日志", icon: "file", roles: REVIEWER_PLUS },
-  { href: "/messages", label: "员工会话", icon: "send", roles: REVIEWER_PLUS },
-  { href: "/admin/settings", label: "个人设置", icon: "gear", roles: ["reviewer", "admin"] },
-  { href: "/admin/system", label: "系统运维", icon: "info", roles: ["developer"] },
-];
-
 export function AdminShell({ user, children }: { user: User; children: ReactNode }) {
-  const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
-  const entries = ADMIN_NAV.filter(item => item.roles.includes(user.role));
-  const active = (href: string) => href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/");
 
   async function signOut() {
     setSigningOut(true);
@@ -93,21 +71,12 @@ export function AdminShell({ user, children }: { user: User; children: ReactNode
     <a className="skip-link" href="#main-content">跳到主要内容</a>
     <aside className="sidebar">
       <Link href="/admin" className="brand" aria-label="西科牛，回到管理端工作台"><span className="brand-symbol"><Icon name="shield" size={26} /></span><span>西科牛<small>管理端 · 校内互助治理</small></span></Link>
-      <p className="nav-caption">管理端导航</p>
-      <nav aria-label="管理端主导航">
-        {entries.map(item => <Link key={item.href} href={item.href} className={`nav-item ${active(item.href) ? "selected" : ""}`} aria-current={active(item.href) ? "page" : undefined}><Icon name={item.icon} />{item.label}{active(item.href) && <span className="nav-dot" />}</Link>)}
-        <NotificationBadge className={`nav-item ${pathname.startsWith("/notifications") ? "selected" : ""}`} label="通知与私信" icon="info" href="/notifications" scope="all" />
-      </nav>
-      <div className="sidebar-note admin-note"><span className="note-icon"><Icon name="shield" size={25} /></span><h2>权力与职责分离。</h2><p>每个管理动作都留痕,<br />页面隐藏不作为权限边界。</p><span className="note-line" /></div>
-      <div className="sidebar-bottom">
-        <button className="nav-item" type="button" onClick={() => void signOut()} disabled={signingOut}><Icon name="back" />退出登录</button>
-        <span className="sidebar-version">XiKeOx · 管理端</span>
-      </div>
+      <RoleNav user={user} />
     </aside>
     <div className="main-frame">
       <header className="topbar">
         <div className="campus-label"><Icon name="pin" size={17} /><span>管理端</span></div>
-        <div className="topbar-actions"><span className={`admin-role-badge role-${user.role}`}>{ROLE_LABELS[user.role]}</span><span className="avatar">{user.display_name.slice(0, 1) || "管"}</span><span className="identity-name">{user.display_name}<small>{user.user_id}</small></span></div>
+        <div className="topbar-actions"><span className={`admin-role-badge role-${user.role}`}>{ROLE_LABELS[user.role]}</span><span className="avatar">{user.display_name.slice(0, 1) || "管"}</span><span className="identity-name">{user.display_name}<small>{user.user_id}</small></span><button type="button" className="icon-button" aria-label="退出登录" title="退出登录" disabled={signingOut} onClick={() => void signOut()}><Icon name="back" size={18} /></button></div>
       </header>
       <main id="main-content" tabIndex={-1} className="content-area">{children}</main>
       <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 管理端</span></footer>

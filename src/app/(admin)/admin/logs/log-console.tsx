@@ -240,7 +240,7 @@ export function LogConsole({ viewer }: { viewer: Viewer }) {
     <div className="admin-stack">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">SYSTEM LOGS</p>
+
           <h1>分级日志</h1>
           <p className="muted">
             当前身份: {ROLE_LABELS[viewer.role]} · 可见层级 {scopes.map(scope => SCOPE_LABELS[scope]).join(" / ")}

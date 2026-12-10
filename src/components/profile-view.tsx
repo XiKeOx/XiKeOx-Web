@@ -39,7 +39,7 @@ export function ProfileView({ userId }: { userId: string }) {
 
   if (loading) return <><BackLink /><div className="empty-state" aria-busy="true">正在载入个人主页…</div></>;
 
-  if (!profile) return <><BackLink /><EmptyState icon="person" title="没有找到这个账号" description={error || "账号可能已被移除，或链接不完整。"} action={<Link className="button secondary" href="/tasks">返回任务大厅</Link>} /></>;
+  if (!profile) return <><BackLink /><EmptyState tone={error ? "error" : "neutral"} icon="person" title="没有找到这个账号" description={error || "账号可能已被移除，或链接不完整。"} action={<Link className="button secondary" href="/tasks">返回任务大厅</Link>} /></>;
 
   const rating = profile.rating;
   const maxCount = Math.max(1, ...rating.distribution.map(item => item.count));
@@ -56,7 +56,7 @@ export function ProfileView({ userId }: { userId: string }) {
     <div className="profile-head">
       <span className="profile-avatar" aria-hidden="true">{profile.display_name.slice(0, 1)}</span>
       <div className="profile-identity">
-        <p className="eyebrow">CAMPUS HELPER</p>
+
         <h1>{profile.display_name}</h1>
         <div className="profile-tags">
           <span className={`role-chip role-${profile.role}`}>{ROLE_LABELS[profile.role]}</span>
@@ -79,7 +79,7 @@ export function ProfileView({ userId }: { userId: string }) {
 
     <div className="profile-grid">
       <section className="profile-card">
-        <div className="section-heading"><h2>互助记录</h2><span className="section-caption">统计截至当前</span></div>
+        <div className="section-heading"><h2>互助记录</h2></div>
         <div className="profile-stats">
           <Stat label="发布任务" value={profile.stats.published} />
           <Stat label="发布完成" value={profile.stats.published_done} hint={"完成率 " + completionRate(profile.stats.published_done, profile.stats.published)} />
@@ -107,7 +107,7 @@ export function ProfileView({ userId }: { userId: string }) {
     </div>
 
     <section className="profile-card profile-reviews">
-      <div className="section-heading"><h2>最近评价</h2><span className="section-caption">最多显示 5 条</span></div>
+      <div className="section-heading"><h2>最近评价</h2></div>
       {profile.recent_reviews.length ? <ul className="review-list">{profile.recent_reviews.map(review => <li className="review-item" key={review.review_id}>
         <div className="review-item-head">
           <Link className="review-author" href={"/profile/" + encodeURIComponent(review.reviewer_id)}>{review.reviewer_name}</Link>

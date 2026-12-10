@@ -12,6 +12,14 @@ export function AuthFieldGroup({ children }: { children: ReactNode }) {
   return <div className="form-two-cols" style={SINGLE_COLUMN}>{children}</div>;
 }
 
+/* 必要提示收进 tooltip: 页面不堆小字, 读屏仍通过隐藏文本获得说明 */
+function HintTip({ id, text }: { id: string; text: string }) {
+  return <>
+    <span className="hint-tip" tabIndex={0} role="note" aria-describedby={id} data-tip={text}><Icon name="info" size={13} /></span>
+    <span id={id} className="sr-only">{text}</span>
+  </>;
+}
+
 type TextFieldProps = { id: string; label: string; error?: string; hint?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "aria-invalid" | "aria-describedby">;
 
 export function AuthTextField({ id, label, error, hint, ...props }: TextFieldProps) {
@@ -25,7 +33,7 @@ export function AuthTextField({ id, label, error, hint, ...props }: TextFieldPro
         <input id={id} aria-invalid={!!error} aria-describedby={describedBy} {...props} type={isPassword && visible ? "text" : props.type} />
         {isPassword && <button className="password-toggle" type="button" disabled={props.disabled} aria-label={(visible ? "隐藏" : "显示") + label} aria-controls={id} aria-pressed={visible} onClick={() => setVisible(value => !value)}>{visible ? "隐藏" : "显示"}</button>}
       </div>
-      {hint ? <small id={id + "-hint"}>{hint}</small> : null}
+      {hint ? <HintTip id={id + "-hint"} text={hint} /> : null}
       {error ? <span className="field-error" id={"error-" + id}>{error}</span> : null}
     </div>
   );
@@ -41,7 +49,7 @@ export function AuthTextArea({ id, label, error, hint, maxLength, value, ...prop
       <label htmlFor={id}>{label} <span>*</span></label>
       <textarea id={id} maxLength={maxLength} value={value} aria-invalid={!!error} aria-describedby={describedBy} {...props} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        {hint ? <small id={id + "-hint"}>{hint}</small> : <span />}
+        {hint ? <HintTip id={id + "-hint"} text={hint} /> : <span />}
         {maxLength ? <span className="character-count" id={id + "-count"}>{length} / {maxLength}</span> : null}
       </div>
       {error ? <span className="field-error" id={"error-" + id}>{error}</span> : null}

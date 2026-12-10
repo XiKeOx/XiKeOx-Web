@@ -43,8 +43,8 @@ export function DeveloperLoginForm() {
   }
 
   return <>
-    <PageHeading eyebrow="DEVELOPER" title="开发者登录" description="仅限配置文件中指定的开发者账号使用，普通用户请返回学号登录。" />
-    <div className="form-layout">
+    <PageHeading title="开发者登录" description="仅限授权开发者使用；普通用户请返回学号登录。" />
+    <div className="form-layout single">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>
           <legend>开发者凭证</legend>
@@ -58,20 +58,6 @@ export function DeveloperLoginForm() {
           <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="arrow" size={18} />{pending ? "正在登录…" : "进入管理端"}</button>
         </div>
       </form>
-      <aside className="form-aside">
-        <div className="how-it-works">
-          <Icon name="shield" size={28} />
-          <h2>独立入口，<br />不与会话混用。</h2>
-          <p>开发者凭证只从后端配置文件读取，普通登录入口不接受开发者角色。</p>
-          <ul><li>密码只能在后端配置中修改</li><li>登录后进入管理端</li><li>凭证不写入数据库</li></ul>
-        </div>
-        <div className="safety-note">
-          <Icon name="info" />
-          <h3>请勿共用</h3>
-          <p>开发者账号拥有全站治理权限，请只在受控设备上使用，并在离开时退出登录。</p>
-          <span>如怀疑凭证泄露，请在后端更换密码密文并重启服务。</span>
-        </div>
-      </aside>
     </div>
   </>;
 }

@@ -108,7 +108,7 @@ export function AdminTasksView({ actor }: { actor: User }) {
 
   return <div className="admin-stack">
     <div className="page-heading">
-      <div><p className="eyebrow">TASK GOVERNANCE</p><h1>任务管理</h1><p className="muted">查看全量任务, 强制取消或软删除违规任务; 每次处置必须填写原因并写入审计。</p></div>
+      <div><h1>任务管理</h1><p className="muted">查看全量任务, 强制取消或软删除违规任务; 每次处置必须填写原因并写入审计。</p></div>
       <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
@@ -125,7 +125,7 @@ export function AdminTasksView({ actor }: { actor: User }) {
         <thead><tr><th scope="col">任务编号</th><th scope="col">标题</th><th scope="col">类型</th><th scope="col">发布者</th><th scope="col">接单者</th><th scope="col">状态</th><th scope="col">跑腿费</th><th scope="col">期望送达</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
         <tbody>
           {loading ? <tr><td colSpan={10} className="admin-empty">正在加载任务列表</td></tr>
-            : rows.length === 0 ? <tr><td colSpan={10} className="admin-empty">没有符合条件的任务</td></tr>
+            : rows.length === 0 ? <tr><td colSpan={10} className={"admin-empty" + (appliedKeyword || statusFilter ? " empty" : "")}>没有符合条件的任务</td></tr>
             : rows.map(task => {
               const cancellable = CANCELLABLE.includes(task.status);
               return <Fragment key={task.order_id}>
