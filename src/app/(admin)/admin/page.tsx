@@ -18,7 +18,7 @@ const ADMIN_PLUS: Role[] = ["admin", "developer"];
 const ENTRIES: AdminEntry[] = [
   { href: "/admin/review", title: "审核工作台", description: "处理待审核任务与违规内容, 管理员可代审。", icon: "check", roles: REVIEWER_PLUS },
   { href: "/admin/tickets", title: "工单中心", description: "受理举报, 任务争议, 账号申诉与系统反馈。", icon: "send", roles: REVIEWER_PLUS },
-  { href: "/admin/users", title: "账号管理", description: "检索账号, 调整角色与状态, 重置口令与强制下线。", icon: "person", roles: ADMIN_PLUS },
+  { href: "/admin/users", title: "账号管理", description: "检索账号, 调整角色与状态, 重置密码与强制下线。", icon: "person", roles: ADMIN_PLUS },
   { href: "/admin/tasks", title: "任务管理", description: "查看全量任务, 强制取消与软删除并填写原因。", icon: "box", roles: ADMIN_PLUS },
   { href: "/admin/audit", title: "审计日志", description: "按时间, 操作者与动作检索管理动作留痕。", icon: "shield", roles: ADMIN_PLUS },
   { href: "/admin/logs", title: "分级日志", description: "按身份层级查看系统日志与导出可见层级。", icon: "file", roles: REVIEWER_PLUS },

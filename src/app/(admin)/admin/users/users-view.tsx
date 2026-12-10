@@ -8,7 +8,7 @@ import { ROLES, ROLE_LABELS, type Role } from "@/lib/roles";
 import { formatDate, type User } from "@/lib/tasks";
 import type { ManagedUser, TemporaryCredential, UserListResult } from "@/lib/server/users-service";
 
-/* 账号管理视图: 列表筛选, 角色与状态调整, 口令重置与强制下线。
+/* 账号管理视图: 列表筛选, 角色与状态调整, 密码重置与强制下线。
    页面只负责展示与二次确认, 目标范围与本人保护全部由服务端判定。作者: XiKeOx */
 
 const PAGE_SIZE = 10;
@@ -115,7 +115,7 @@ export function UsersView({ actor }: { actor: User }) {
     try {
       const data = await adminRequest<TemporaryCredential>(updatePath(row) + "/reset-password", { method: "POST" });
       setCredential({ user_id: data.user.user_id, password: data.temporary_password });
-      setNotice({ message: "已重置 " + row.display_name + " 的口令, 该账号需重新登录并立即改密", kind: "success" });
+      setNotice({ message: "已重置 " + row.display_name + " 的密码, 该账号需重新登录并立即改密", kind: "success" });
       await load();
     } catch (error) {
       setNotice({ message: describeError(error), kind: "error" });
@@ -147,7 +147,7 @@ export function UsersView({ actor }: { actor: User }) {
     try {
       const data = await adminRequest<TemporaryCredential>("/api/dev/users", { method: "POST", body: JSON.stringify(createForm) });
       setCredential({ user_id: data.user.user_id, password: data.temporary_password });
-      setNotice({ message: "已创建账号 " + data.user.user_id + ", 请转交临时口令", kind: "success" });
+      setNotice({ message: "已创建账号 " + data.user.user_id + ", 请转交临时密码", kind: "success" });
       setCreateForm({ user_id: "", display_name: "", role: "user" });
       if (page !== 1) setPage(1); else await load();
     } catch (error) {
@@ -161,9 +161,9 @@ export function UsersView({ actor }: { actor: User }) {
     if (!credential) return;
     try {
       await navigator.clipboard.writeText(credential.password);
-      setNotice({ message: "临时口令已复制到剪贴板", kind: "success" });
+      setNotice({ message: "临时密码已复制到剪贴板", kind: "success" });
     } catch {
-      setNotice({ message: "复制失败, 请手动选择口令文本后转交", kind: "error" });
+      setNotice({ message: "复制失败, 请手动选择密码文本后转交", kind: "error" });
     }
   }
 
@@ -173,7 +173,7 @@ export function UsersView({ actor }: { actor: User }) {
       <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
-    {credential && <div className="admin-secret"><Icon name="info" size={18} /><span>账号 <strong>{credential.user_id}</strong> 的临时口令:</span><code>{credential.password}</code><button type="button" className="text-button" onClick={() => void copyCredential()}>复制</button><button type="button" className="icon-button" aria-label="关闭临时口令提示" onClick={() => setCredential(null)}><Icon name="close" size={16} /></button><p>临时口令仅显示一次, 请通过安全渠道转交; 该账号首次登录必须先修改口令。</p></div>}
+    {credential && <div className="admin-secret"><Icon name="info" size={18} /><span>账号 <strong>{credential.user_id}</strong> 的临时密码:</span><code>{credential.password}</code><button type="button" className="text-button" onClick={() => void copyCredential()}>复制</button><button type="button" className="icon-button" aria-label="关闭临时密码提示" onClick={() => setCredential(null)}><Icon name="close" size={16} /></button><p>临时密码仅显示一次, 请通过安全渠道转交; 该账号首次登录必须先修改密码。</p></div>}
 
     {isDeveloper ? <section className="admin-panel">
       <div className="admin-panel-head"><div><h2>创建账号</h2><p>角色只能是普通用户, 审核员或管理员; 页面与接口均不提供创建开发者账号的入口。</p></div></div>
@@ -216,7 +216,7 @@ export function UsersView({ actor }: { actor: User }) {
                 <td><div className="admin-actions">
                   {allowed && nextRole !== row.role && <><ConfirmButton className="button compact primary" confirmText="确认调整角色" disabled={!!busy} onConfirm={() => void applyRole(row)}>确认调整角色</ConfirmButton><button type="button" className="text-button" onClick={() => setDraftRoles(prev => { const next = { ...prev }; delete next[row.user_id]; return next; })}>取消</button></>}
                   <ConfirmButton className="button compact secondary" confirmText="确认禁用" disabled={!allowed || !!busy} onConfirm={() => void toggleStatus(row)}>{row.status === "active" ? "禁用" : "启用"}</ConfirmButton>
-                  <ConfirmButton className="button compact secondary" confirmText="确认重置口令" disabled={!allowed || !!busy} onConfirm={() => void resetPassword(row)}>重置口令</ConfirmButton>
+                  <ConfirmButton className="button compact secondary" confirmText="确认重置密码" disabled={!allowed || !!busy} onConfirm={() => void resetPassword(row)}>重置密码</ConfirmButton>
                   <ConfirmButton className="button compact secondary" confirmText="确认强制下线" disabled={!allowed || !!busy} onConfirm={() => void revokeSessions(row)}>强制下线</ConfirmButton>
                   {!allowed && <span className="admin-sub">{row.user_id === actor.user_id ? "本人账号" : row.role === "developer" ? "仅后端配置" : "仅开发者可操作"}</span>}
                 </div></td>

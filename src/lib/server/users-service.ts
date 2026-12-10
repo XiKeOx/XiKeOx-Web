@@ -250,7 +250,7 @@ export async function createUserAccount(actor: User, input: CreateUserInput): Pr
     }, client);
   });
   const created = await reloadManagedUser(userId);
-  await safeNotifyEvent("account.updated", { title: "账号已创建", body: "你的账号已由开发者创建, 首次登录需要修改口令", refType: "user", refId: userId, dedupeKey: String(Date.now()) }, { targetUserId: userId, operatorId: actor.user_id });
+  await safeNotifyEvent("account.updated", { title: "账号已创建", body: "你的账号已由开发者创建, 首次登录需要修改密码", refType: "user", refId: userId, dedupeKey: String(Date.now()) }, { targetUserId: userId, operatorId: actor.user_id });
   return { user: created, temporary_password: temporaryPassword };
 }
 
@@ -322,7 +322,7 @@ export async function resetUserPassword(actor: User, targetId: string): Promise<
     }, client);
   });
   const user = await reloadManagedUser(targetId);
-  await safeNotifyEvent("account.updated", { title: "口令已重置", body: "管理员已重置你的口令, 请使用临时口令登录并立即修改", refType: "user", refId: targetId, dedupeKey: String(Date.now()) }, { targetUserId: targetId, operatorId: actor.user_id });
+  await safeNotifyEvent("account.updated", { title: "密码已重置", body: "管理员已重置你的密码, 请使用临时密码登录并立即修改", refType: "user", refId: targetId, dedupeKey: String(Date.now()) }, { targetUserId: targetId, operatorId: actor.user_id });
   return { user, temporary_password: temporaryPassword };
 }
 

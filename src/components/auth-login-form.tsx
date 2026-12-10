@@ -23,13 +23,14 @@ export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
   const [errors, setErrors] = useState<{ user_id?: string; password?: string }>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
     const found: typeof errors = {};
     if (!userId.trim()) found.user_id = "请填写学号";
-    if (!password) found.password = "请填写口令";
+    if (!password) found.password = "请填写密码";
     setErrors(found);
     setMessage("");
     if (Object.keys(found).length) return;
@@ -50,21 +51,25 @@ export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
   }
 
   return <>
-    <PageHeading eyebrow="SIGN IN" title="登录西科牛" description="用学号与口令登录，发布求助或接下顺路的小忙。" />
+    <PageHeading eyebrow="SIGN IN" title="登录西科牛" description="用学号与密码登录，发布求助或接下顺路的小忙。" />
     <div className="form-layout">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>
           <legend>01 / 账号信息</legend>
           <AuthFieldGroup>
             <AuthTextField id="login-user-id" label="学号" name="user_id" autoComplete="username" placeholder="请输入学号" value={userId} onChange={event => { setUserId(event.target.value); setErrors(previous => ({ ...previous, user_id: undefined })); }} error={errors.user_id} hint="学号即登录账号" />
-            <AuthTextField id="login-password" label="口令" name="password" type="password" autoComplete="current-password" placeholder="请输入口令" value={password} onChange={event => { setPassword(event.target.value); setErrors(previous => ({ ...previous, password: undefined })); }} error={errors.password} hint="口令区分大小写" />
+            <AuthTextField id="login-password" label="密码" name="password" type="password" autoComplete="current-password" placeholder="请输入密码" value={password} onChange={event => { setPassword(event.target.value); setErrors(previous => ({ ...previous, password: undefined })); }} error={errors.password} hint="密码区分大小写" />
           </AuthFieldGroup>
         </fieldset>
         <div className="form-submit">
           <AuthAlert>{message}</AuthAlert>
           <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="arrow" size={18} />{pending ? "正在登录…" : "登录"}</button>
-          <p className="form-caption">还没有账号？<Link className="text-button" href="/register">注册普通用户</Link></p>
+          <p className="form-caption"><button className="text-button" type="button" aria-expanded={showRecovery} aria-controls="login-recovery" onClick={() => setShowRecovery(value => !value)}>忘记密码？</button></p>
+          {showRecovery && <p className="form-caption" id="login-recovery" role="status">请联系校内管理员核实身份后重置密码，重置后首次登录需要设置新密码。</p>}
+          <p className="form-caption">还没有账号？<Link className="text-button" href="/register">注册账号</Link></p>
+          <p className="form-caption">只想先看看？<Link className="text-button" href="/demo">进入演示模式</Link></p>
           <p className="form-caption">开发者账号？<Link className="text-button" href="/developer/login">前往开发者登录</Link></p>
+          <p className="form-caption">账号已被停用？停用账号仍可用学号与密码登录，登录后进入申诉页。</p>
         </div>
       </form>
       <aside className="form-aside">
@@ -72,7 +77,7 @@ export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
           <Icon name="box" size={28} />
           <h2>你的校园，<br />顺路就能帮。</h2>
           <p>登录后可以发布求助、接下顺路的小忙，并在“我的任务”里跟进每一步。</p>
-          <ul><li>学号即登录账号</li><li>口令由本人保管，不向他人透露</li><li>跑腿费线下当面结算，平台不经手资金</li></ul>
+          <ul><li>学号即登录账号</li><li>密码由本人保管，不向他人透露</li><li>跑腿费线下当面结算，平台不经手资金</li></ul>
         </div>
         <div className="safety-note">
           <Icon name="shield" />

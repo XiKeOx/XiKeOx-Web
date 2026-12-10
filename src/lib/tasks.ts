@@ -46,7 +46,6 @@ export type DraftErrors = Partial<Record<keyof TaskDraft, string>>;
 
 /* 演示地点，实际校园地点清单由组内确认后统一替换。 */
 export const CAMPUS_LOCATIONS = ["校园快递服务站", "第一教学楼", "第二教学楼", "图书馆", "第一食堂", "第二食堂", "学生公寓1栋", "学生公寓2栋", "学生公寓3栋", "大学生活动中心"];
-export const FRONTEND_AUTHOR = "韩萱宁";
 export const PROJECT_AUTHOR = "XiKeOx";
 
 /* 超时判定只用于提示: 已接单后的任务不受期望送达时间限制, 由双方沟通处理 */

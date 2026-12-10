@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ROLE_LABELS, canUseBusiness } from "@/lib/roles";
-import { FRONTEND_AUTHOR, PROJECT_AUTHOR } from "@/lib/tasks";
+import { PROJECT_AUTHOR } from "@/lib/tasks";
 import { useTasks } from "./task-provider";
 import { Icon, type IconName } from "./icons";
 import NotificationBadge from "./notification-badge";
@@ -72,9 +72,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main id="main-content" tabIndex={-1} className="content-area">
         {authRequired && !loading ? <div className="global-error" role="alert"><Icon name="info" /><h1>请先登录</h1><p>登录状态已失效或尚未登录，登录后即可发布与接取任务。</p><Link className="button primary" href="/login">前往登录</Link></div>
           : error ? <div className="global-error" role="alert"><Icon name="info" /><h1>暂时无法载入任务</h1><p>{error}</p><button className="button primary" type="button" onClick={() => void refresh()} disabled={refreshing}>重新加载</button></div>
-          : <>{user?.must_change_password && <div className="notice-strip" role="status"><Icon name="info" size={18} /><span>首次登录或口令已被重置，请先修改口令后再使用任务功能。</span><Link className="button secondary compact" href="/password">修改口令</Link></div>}{user?.status === "disabled" && <div className="notice-strip" role="alert"><Icon name="shield" size={18} /><span>账号已停用，发布与接单入口已关闭。如需恢复，请提交账号申诉。</span><Link className="button secondary compact" href="/appeal">前往申诉</Link></div>}{children}</>}
+          : <>{user?.must_change_password && <div className="notice-strip" role="status"><Icon name="info" size={18} /><span>首次登录或密码已被重置，请先修改密码后再使用任务功能。</span><Link className="button secondary compact" href="/password">修改密码</Link></div>}{user?.status === "disabled" && <div className="notice-strip" role="alert"><Icon name="shield" size={18} /><span>账号已停用，发布与接单入口已关闭。如需恢复，请提交账号申诉。</span><Link className="button secondary compact" href="/appeal">前往申诉</Link></div>}{children}</>}
       </main>
-      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 让校园互助更简单</span><span>前端实现：{FRONTEND_AUTHOR}</span></footer>
+      <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR} · 让校园互助更简单</span></footer>
     </div>
     {toast && <div className={`toast ${toast.kind}`} role={toast.kind === "error" ? "alert" : "status"}><Icon name={toast.kind === "error" ? "info" : "check"} /><span>{toast.message}</span><button type="button" className="icon-button" aria-label="关闭提示" onClick={dismissToast}><Icon name="close" size={17} /></button></div>}
   </div>;

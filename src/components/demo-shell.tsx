@@ -8,7 +8,7 @@ import { ConfirmButton } from "./ui";
 import { useTasks } from "./task-provider";
 import { DEMO_USERS } from "@/lib/client/demo";
 import { ROLE_LABELS } from "@/lib/roles";
-import { FRONTEND_AUTHOR, PROJECT_AUTHOR } from "@/lib/tasks";
+import { PROJECT_AUTHOR } from "@/lib/tasks";
 
 /* 演示区外框: 只承载任务大厅, 发布, 我的任务与详情, 与正式站点的导航和数据完全隔离。作者: XiKeOx */
 

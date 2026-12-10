@@ -6,7 +6,7 @@ import { DEVELOPER_ACCOUNT } from "@/lib/server/developer.config";
 import { isDeveloperUsername, verifyDeveloperPassword } from "@/lib/server/developer-auth";
 import { clearLoginFailures, loginGate, recordLoginFailure } from "@/lib/server/rate-limit";
 
-/* 开发者独立登录: 用户名与口令缺一不可, 凭证只来自配置文件, 不读取数据库口令。作者: XiKeOx */
+/* 开发者独立登录: 用户名与密码缺一不可, 凭证只来自配置文件, 不读取数据库密码。作者: XiKeOx */
 
 /* 审计动作标识: 管理端审计页按同一取值展示中文标签 */
 const LOGIN_ACTION = "account.developer_login";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     }
     if (!verifyDeveloperPassword(password)) {
       recordLoginFailure(key);
-      throw new ApiError(401, "用户名或口令不正确");
+      throw new ApiError(401, "用户名或密码不正确");
     }
     clearLoginFailures(key);
     /* 开发者身份就绪检查在事务外: 未就绪时不删除任何既有会话 */
