@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { AdminApiError, AdminNotice, adminRequest, type AdminNoticeState } from "./admin-shell";
 import { Icon } from "./icons";
 import { ConfirmButton, PageHeading } from "./ui";
@@ -8,12 +8,12 @@ import { formatDate, money } from "@/lib/tasks";
 /* 审核视图类型以服务端定义为准, 仅作类型引入, 编译后不进入客户端产物 */
 import type { ReviewFilter, ReviewTask } from "@/lib/server/review-service";
 
-/* 审核工作台: 待审核队列, 审核判定与违规任务下架。
+/* 审核工作台: 待审核队列, 审核判定与违规求助下架。
    队列, 判定与下架都由服务端接口完成, 页面只负责展示与提交, 页面隐藏不作为权限边界。作者: XiKeOx */
 
 const FILTER_TABS: ReviewFilter[] = ["待审核", "已驳回", "全部"];
 
-/* 与服务端 TAKEDOWN_STATUSES 一致: 待审核的处置走驳回, 已上架的任务直接下架 */
+/* 与服务端 TAKEDOWN_STATUSES 一致: 待审核的处置走驳回, 已上架的求助直接下架 */
 const TAKEDOWNABLE = ["待接单", "已接单", "进行中"];
 
 const STATUS_TONES: Record<string, string> = {
@@ -74,26 +74,26 @@ function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTa
     </dl>
     <div className="detail-note"><h3>物品说明</h3><p>{task.item_note || "发布者未填写额外说明。"}</p></div>
     {pendingReview && <div className="admin-reason" style={{ margin: "16px 0 0", maxWidth: "none", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
-      <label htmlFor={"review-note-" + task.order_id} className="admin-hint">审核意见：通过与驳回都必填，最多200字，发布者可见</label>
+      <label htmlFor={"review-note-" + task.order_id} className="admin-label">审核意见：通过与驳回都必填，最多200字，发布者可见</label>
       <textarea id={"review-note-" + task.order_id} rows={3} maxLength={200} value={note} disabled={busy} placeholder="写明判定依据，驳回后发布者可见" onChange={event => onNote(task.order_id, event.target.value)} />
       <div className="admin-reason-actions">
         <ConfirmButton className="button primary compact" disabled={busy || !note.trim()} onConfirm={() => onDecide(task, "approve")} confirmText="确认通过并上架">通过并上架</ConfirmButton>
-        <ConfirmButton className="button danger compact" disabled={busy || !note.trim()} onConfirm={() => onDecide(task, "reject")} confirmText="确认驳回">驳回任务</ConfirmButton>
+        <ConfirmButton className="button danger compact" disabled={busy || !note.trim()} onConfirm={() => onDecide(task, "reject")} confirmText="确认驳回">驳回求助</ConfirmButton>
       </div>
     </div>}
     {takedownable && <div className="admin-reason" style={{ margin: "16px 0 0", maxWidth: "none", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
-      <p className="admin-hint">该任务已上架，如内容违规可直接下架。下架后任务进入已取消，发布者不能重新提交同一任务。</p>
-      <label htmlFor={"takedown-reason-" + task.order_id} className="admin-hint">下架原因：必填，最多200字，发布者可见</label>
+      <p className="admin-hint">该求助已上架，如内容违规可直接下架。下架后求助进入已取消，发布者不能重新提交同一求助。</p>
+      <label htmlFor={"takedown-reason-" + task.order_id} className="admin-label">下架原因：必填，最多200字，发布者可见</label>
       <textarea id={"takedown-reason-" + task.order_id} rows={3} maxLength={200} value={reason} disabled={busy} placeholder="写明违规依据，例如 虚假信息或诱导线下交易" onChange={event => onReason(task.order_id, event.target.value)} />
       <div className="admin-reason-actions">
-        <ConfirmButton className="button danger compact" disabled={busy || !reason.trim()} onConfirm={() => onTakeDown(task, reason)} confirmText="确认下架任务">下架任务</ConfirmButton>
+        <ConfirmButton className="button danger compact" disabled={busy || !reason.trim()} onConfirm={() => onTakeDown(task, reason)} confirmText="确认下架求助">下架求助</ConfirmButton>
       </div>
     </div>}
     {rejected && <div className="admin-hint" style={{ marginTop: 16, borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
-      审核意见：{task.review_note || "未填写"}<br />已驳回的任务不进入任务大厅, 发布者修改后可重新提交。
+      审核意见：{task.review_note || "未填写"}<br />已驳回的求助不进入求助大厅, 发布者修改后可重新提交。
     </div>}
     {!pendingReview && !takedownable && !rejected && <div className="admin-hint" style={{ marginTop: 16, borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
-      任务当前状态为{task.status}，审核端不能下架。如需处置请由参与方完成任务，或转任务治理处理。
+      求助当前状态为{task.status}，审核端不能下架。如需处置请由参与方完成求助，或转求助治理处理。
     </div>}
   </article>;
 }
@@ -108,6 +108,7 @@ export function ReviewQueueView() {
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<AdminNoticeState>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const notify = useCallback((message: string, kind: "success" | "error" = "success") => setNotice({ message, kind }), []);
   const reload = useCallback(() => setRevision(value => value + 1), []);
 
@@ -143,7 +144,7 @@ export function ReviewQueueView() {
     setPending(task.order_id);
     try {
       await adminRequest<ReviewTask>("/api/review/tasks/" + encodeURIComponent(task.order_id) + "/decision", { method: "POST", body: JSON.stringify({ decision, note, expected_updated_at: task.updated_at }) });
-      notify(decision === "approve" ? "已通过审核，任务进入待接单" : "已驳回任务，发布者可修改后重新提交");
+      notify(decision === "approve" ? "已通过审核，求助进入待接单" : "已驳回求助，发布者可修改后重新提交");
       updateNote(task.order_id, "");
       setRevision(value => value + 1);
     } catch (failure) {
@@ -163,7 +164,7 @@ export function ReviewQueueView() {
     setPending(task.order_id);
     try {
       await adminRequest<ReviewTask>("/api/review/tasks/" + encodeURIComponent(task.order_id) + "/takedown", { method: "POST", body: JSON.stringify({ reason }) });
-      notify("任务已下架，状态变为已取消");
+      notify("求助已下架，状态变为已取消");
       updateReason(task.order_id, "");
       setRevision(value => value + 1);
     } catch (failure) {
@@ -174,13 +175,30 @@ export function ReviewQueueView() {
   }
 
   return <>
-    <PageHeading eyebrow="REVIEW WORKBENCH" title="任务审核" description="通过后任务进入待接单大厅，驳回需写明理由。全部队列同时展示已上架任务，可直接下架违规内容。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
-    <div className="my-task-tabs" aria-label="审核队列状态筛选">{FILTER_TABS.map(value => <button key={value} type="button" className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>)}</div>
+    <PageHeading title="求助审核" description="先看索引, 再按条展开正文与审核操作。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
+    <div className="my-task-tabs" aria-label="审核队列状态筛选">{FILTER_TABS.map(value => <button key={value} type="button" className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => { setExpanded(null); setFilter(value); }}>{value}</button>)}</div>
     {error ? <div className="admin-error" role="alert"><Icon name="info" size={16} /><span>{error}</span><button type="button" className="button secondary compact" onClick={reload}>重试</button></div>
       : loading ? <div className="admin-empty" aria-busy="true">正在载入审核队列…</div>
-      : tasks.length === 0 ? <div className="admin-empty">{filter === "待审核" ? "当前没有待审核任务，队列已清空。" : "该筛选下没有任务记录。"}</div>
-      : <div className="admin-stack">{tasks.map(task => <ReviewCard key={task.order_id} task={task} note={notes[task.order_id] || ""} reason={reasons[task.order_id] || ""} busy={pending === task.order_id} onNote={updateNote} onReason={updateReason} onDecide={(current, decision) => void decide(current, decision)} onTakeDown={(current, reason) => void takeDown(current, reason)} />)}</div>}
-    <p className="admin-hint" style={{ marginTop: 18 }}>审核记录写入审计日志：task.review.approve, task.review.reject, task.review.takedown。全部队列包含待审核, 待接单, 已接单, 进行中, 待确认与已驳回，已完成与已取消只在任务治理中查看。</p>
+      : tasks.length === 0 ? <div className="admin-empty">{filter === "待审核" ? "当前没有待审核求助，队列已清空。" : "该筛选下没有求助记录。"}</div>
+      : <section className="admin-panel"><div className="admin-table-wrap"><table className="admin-table">
+        <thead><tr><th scope="col">求助编号</th><th scope="col">标题</th><th scope="col">类型</th><th scope="col">发布者</th><th scope="col">状态</th><th scope="col">提交时间</th><th scope="col">操作</th></tr></thead>
+        <tbody>{tasks.map(task => {
+          const pendingReview = task.status === "待审核";
+          const open = expanded === task.order_id;
+          return <Fragment key={task.order_id}>
+            <tr>
+              <td><span className="admin-id">{task.order_id}</span></td>
+              <td>{task.title}</td>
+              <td>{task.order_type}</td>
+              <td>{task.publisher_name}{task.publisher_verified ? <span className="admin-sub">已认证</span> : null}</td>
+              <td><span className={"admin-badge " + (STATUS_TONES[task.status] || "muted")}>{task.status}</span></td>
+              <td>{formatDate(task.created_at)}</td>
+              <td><button type="button" className="button compact secondary" aria-expanded={open} onClick={() => setExpanded(open ? null : task.order_id)}>{open ? "收起" : pendingReview ? "审核" : "查看详情"}</button></td>
+            </tr>
+            {open && <tr><td className="admin-expanded-cell" colSpan={7}><ReviewCard task={task} note={notes[task.order_id] || ""} reason={reasons[task.order_id] || ""} busy={pending === task.order_id} onNote={updateNote} onReason={updateReason} onDecide={(current, decision) => void decide(current, decision)} onTakeDown={(current, reason) => void takeDown(current, reason)} /></td></tr>}
+          </Fragment>;
+        })}</tbody>
+      </table></div></section>}
     <AdminNotice notice={notice} onClose={() => setNotice(null)} />
   </>;
 }

@@ -3,10 +3,10 @@ import { forceCancelTask, listAdminTasks, softDeleteTask, type AdminTaskPage } f
 import type { Task, User } from "../../tasks";
 import { normalizeReason, optionalReason, parseKeyword, parsePage, parsePageSize, parseStatusFilter, validateTaskId } from "./validation";
 
-/* 管理端任务入口: 只做参数归一与契约对齐, 角色校验, 行锁与审计都在服务层事务内完成。作者: XiKeOx */
+/* 管理端求助入口: 只做参数归一与契约对齐, 角色校验, 行锁与审计都在服务层事务内完成。作者: XiKeOx */
 
 /* 软删除省略原因时写入的固定文案, 保证取消原因与审计记录始终可读 */
-export const SOFT_DELETE_REASON = "管理员在任务管理页删除任务";
+export const SOFT_DELETE_REASON = "管理员在求助管理页删除求助";
 
 export async function adminTasks(params: URLSearchParams, actor: User): Promise<AdminTaskPage> {
   return listAdminTasks({

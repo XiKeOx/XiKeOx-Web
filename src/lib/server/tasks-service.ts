@@ -12,7 +12,7 @@ import { safeNotifyEvent } from "./notify-events";
 import { ensureTaskConversation } from "./message-service";
 import { isSettingEnabled } from "./settings";
 
-/* 服务层任务业务: 授权, 参数校验, 原子接单与状态迁移全部在服务端强制执行, 不信任客户端判断。
+/* 服务层求助业务: 授权, 参数校验, 原子接单与状态迁移全部在服务端强制执行, 不信任客户端判断。
    状态机: 待审核 -> 待接单 -> 已接单 -> 进行中 -> 待确认 -> 已完成;
    审核驳回走 待审核 -> 已驳回, 发布者修改后回到 待审核; 取消一律进入 已取消。
    作者: XiKeOx */
@@ -88,7 +88,7 @@ function toTask(row: TaskRow): Task {
   };
 }
 
-/* 全字段可见范围: 任务参与者, 管理员与开发者; 审核员仅对处于待审核的任务可见全字段。
+/* 全字段可见范围: 求助参与者, 管理员与开发者; 审核员仅对处于待审核的求助可见全字段。
    其余情况按公共视图, 隐藏物品说明, 送达凭证, 取消信息与审核结论 */
 function seesFullTask(row: TaskRow, user: User): boolean {
   if (row.publisher_id === user.user_id) return true;
@@ -149,8 +149,8 @@ function likePattern(value: string): string {
 
 export async function listTasks(scope: "market" | "mine", user: User): Promise<Task[]> {
   requireActive(user);
-  /* 权限矩阵: 审核员与管理员不浏览任务大厅, 其任务可见范围由审核队列与管理端接口提供 */
-  if (scope === "market" && !canUseBusiness(user.role)) throw new ApiError(403, "审核员与管理员不参与任务大厅");
+  /* 权限矩阵: 审核员与管理员不浏览求助大厅, 其求助可见范围由审核队列与管理端接口提供 */
+  if (scope === "market" && !canUseBusiness(user.role)) throw new ApiError(403, "审核员与管理员不参与求助大厅");
   const pool = getPool();
   const result = scope === "market"
     ? await pool.query(SELECT_TASK_LIST + " WHERE t.status = $1 AND t.expect_time > now() ORDER BY t.created_at DESC LIMIT 200", [S.open])
@@ -161,37 +161,37 @@ export async function listTasks(scope: "market" | "mine", user: User): Promise<T
 export async function getTaskView(id: string, user: User): Promise<Task> {
   const result = await getPool().query(SELECT_TASK + " WHERE t.order_id = $1", [id]);
   const row = result.rows[0] as TaskRow | undefined;
-  if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
+  if (!row) throw new ApiError(404, "求助不存在或已经移除，请刷新后重试");
   return viewTask(row, user);
 }
 
-/* 审核与处置场景: 审核员处理举报或争议时需查看目标任务完整内容, 不受任务状态限制 */
-/* 参与方联系对方: 复用任务会话, 首次进入时建立发布者与接单者的会话 */
+/* 审核与处置场景: 审核员处理举报或争议时需查看目标求助完整内容, 不受求助状态限制 */
+/* 参与方联系对方: 复用求助会话, 首次进入时建立发布者与接单者的会话 */
 export async function openTaskConversation(id: string, user: User): Promise<{ conversation_id: string }> {
   requireActive(user);
   const result = await getPool().query("SELECT order_id, title, status, publisher_id, taker_id FROM tasks WHERE order_id = $1", [id]);
   const row = result.rows[0] as { order_id: string; title: string; status: TaskStatus; publisher_id: string; taker_id: string | null } | undefined;
-  if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
+  if (!row) throw new ApiError(404, "求助不存在或已经移除，请刷新后重试");
   if (row.publisher_id !== user.user_id && row.taker_id !== user.user_id) {
-    throw new ApiError(403, "只有任务参与方可以联系对方");
+    throw new ApiError(403, "只有求助参与方可以联系对方");
   }
-  if (!row.taker_id) throw new ApiError(409, "任务还没有接单者，暂时无法联系对方");
-  const conversationId = await ensureTaskConversation(row.order_id, row.publisher_id, row.taker_id, "任务会话 " + row.title);
+  if (!row.taker_id) throw new ApiError(409, "求助还没有接单者，暂时无法联系对方");
+  const conversationId = await ensureTaskConversation(row.order_id, row.publisher_id, row.taker_id, "求助会话 " + row.title);
   return { conversation_id: conversationId };
 }
 
 export async function getTaskForModeration(id: string, user: User): Promise<Task> {
   if (user.status !== "active" || (user.role !== "reviewer" && user.role !== "admin" && user.role !== "developer")) {
-    throw new ApiError(403, "无权查看任务审核信息");
+    throw new ApiError(403, "无权查看求助审核信息");
   }
   const result = await getPool().query(SELECT_TASK + " WHERE t.order_id = $1", [id]);
   const row = result.rows[0] as TaskRow | undefined;
-  if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
+  if (!row) throw new ApiError(404, "求助不存在或已经移除，请刷新后重试");
   return toTask(row);
 }
 
 export async function createTask(draft: TaskDraft, user: User): Promise<Task> {
-  requireBusiness(user, "发布任务");
+  requireBusiness(user, "发布求助");
   await requireNotMaintenance(user);
   const safe = parseTaskDraft(draft);
   const first = Object.values(validateDraft(safe))[0];
@@ -205,7 +205,7 @@ export async function createTask(draft: TaskDraft, user: User): Promise<Task> {
   await withClient(async client => {
     await client.query("BEGIN");
     try {
-      /* 前置审核开启时进入待审核, 关闭时直接进入任务大厅; 事件与任务同事务写入 */
+      /* 前置审核开启时进入待审核, 关闭时直接进入求助大厅; 事件与求助同事务写入 */
       await client.query(
         "INSERT INTO tasks (order_id, title, order_type, publisher_id, pickup_location, delivery_location, expect_time, fee, item_note, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
         [orderId, title, safe.order_type, user.user_id, safe.pickup_location, safe.delivery_location, expectTime, safe.fee, itemNote, initialStatus],
@@ -214,33 +214,33 @@ export async function createTask(draft: TaskDraft, user: User): Promise<Task> {
       await client.query("COMMIT");
     } catch (error) {
       try { await client.query("ROLLBACK"); } catch { /* 回滚失败时仅保留原异常 */ }
-      if ((error as { code?: string }).code === "23505") throw new ApiError(409, "任务编号生成冲突，请重试");
+      if ((error as { code?: string }).code === "23505") throw new ApiError(409, "求助编号生成冲突，请重试");
       throw error;
     }
   });
   if (reviewEnabled) {
-    await safeNotifyEvent("task.submitted", { title: "新任务待审核", body: "任务「" + title + "」已提交, 等待审核", refType: "task", refId: orderId }, { publisherId: user.user_id, operatorId: user.user_id });
+    await safeNotifyEvent("task.submitted", { title: "新求助待审核", body: "求助「" + title + "」已提交, 等待审核", refType: "task", refId: orderId }, { publisherId: user.user_id, operatorId: user.user_id });
   }
   return getTaskView(orderId, user);
 }
 
-/* 接单未命中时区分不存在, 接自己发布的任务与状态已变化三种原因 */
+/* 接单未命中时区分不存在, 接自己发布的求助与状态已变化三种原因 */
 async function claimRejection(client: PoolClient, id: string, user: User): Promise<ApiError> {
   const detail = await client.query(SELECT_TASK + " WHERE t.order_id = $1", [id]);
   const row = detail.rows[0] as TaskRow | undefined;
-  if (!row) return new ApiError(404, "任务不存在或已经移除，请刷新后重试");
-  if (row.publisher_id === user.user_id) return new ApiError(403, "不能接取自己发布的任务");
-  if (row.taker_id === user.user_id) return new ApiError(409, "你已经接取了该任务");
-  /* 超过期望送达时间的任务不再允许接单, 由超时治理自动下架 */
-  if (row.status === S.open && row.expect_time.getTime() <= Date.now()) return new ApiError(409, "任务已超过期望送达时间，无法接单");
-  return new ApiError(409, "任务状态已变化，请刷新后重试");
+  if (!row) return new ApiError(404, "求助不存在或已经移除，请刷新后重试");
+  if (row.publisher_id === user.user_id) return new ApiError(403, "不能接取自己发布的求助");
+  if (row.taker_id === user.user_id) return new ApiError(409, "你已经接取了该求助");
+  /* 超过期望送达时间的求助不再允许接单, 由超时治理自动下架 */
+  if (row.status === S.open && row.expect_time.getTime() <= Date.now()) return new ApiError(409, "求助已超过期望送达时间，无法接单");
+  return new ApiError(409, "求助状态已变化，请刷新后重试");
 }
 
 export async function claimTask(id: string, user: User): Promise<Task> {
   requireBusiness(user, "接单");
   await requireNotMaintenance(user);
   /* 原子接单: 单条 UPDATE 在锁住目标行的同时完成身份与状态校验,
-     并发请求中只有一条能命中 WHERE 条件, 从而保证同一任务只被接一次 */
+     并发请求中只有一条能命中 WHERE 条件, 从而保证同一求助只被接一次 */
   const task = await withClient(async client => {
     await client.query("BEGIN");
     try {
@@ -260,14 +260,14 @@ export async function claimTask(id: string, user: User): Promise<Task> {
       throw error;
     }
   });
-  await safeNotifyEvent("task.claimed", { title: "任务已被接单", body: "任务「" + task.title + "」已被接单", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
+  await safeNotifyEvent("task.claimed", { title: "求助已被接单", body: "求助「" + task.title + "」已被接单", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   if (task.taker_id) {
-    try { await ensureTaskConversation(task.order_id, task.publisher_id, task.taker_id, "任务会话 " + task.title); } catch { /* 会话建立失败不影响接单 */ }
+    try { await ensureTaskConversation(task.order_id, task.publisher_id, task.taker_id, "求助会话 " + task.title); } catch { /* 会话建立失败不影响接单 */ }
   }
   return task;
 }
 
-/* 通用状态迁移: 事务内锁定任务行, 由 guard 校验当前身份与状态, 再执行更新; updated_at 由服务层统一刷新 */
+/* 通用状态迁移: 事务内锁定求助行, 由 guard 校验当前身份与状态, 再执行更新; updated_at 由服务层统一刷新 */
 async function transitionTask(
   id: string,
   user: User,
@@ -281,10 +281,10 @@ async function transitionTask(
     await client.query("BEGIN");
     try {
       /* SELECT_TASK 含 LEFT JOIN users k,直接 FOR UPDATE 会锁到可空侧而被 PostgreSQL 拒绝(0A000),
-         这里只锁 tasks 表自身, 已接单任务 k 有值也仍只锁主表 */
+         这里只锁 tasks 表自身, 已接单求助 k 有值也仍只锁主表 */
       const locked = await client.query(SELECT_TASK + " WHERE t.order_id = $1 FOR UPDATE OF t", [id]);
       const row = locked.rows[0] as TaskRow | undefined;
-      if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
+      if (!row) throw new ApiError(404, "求助不存在或已经移除，请刷新后重试");
       guard(row);
       const fromStatus = row.status;
       await client.query("UPDATE tasks SET " + setClause + ", updated_at = now() WHERE order_id = $" + (params.length + 1), [...params, id]);
@@ -304,9 +304,9 @@ async function transitionTask(
 export async function startTask(id: string, user: User): Promise<Task> {
   const task = await transitionTask(id, user, row => {
     if (row.taker_id !== user.user_id) throw new ApiError(403, "只有接单者可以开始配送");
-    if (row.status !== S.claimed) throw new ApiError(409, "任务状态已变化，请刷新后重试");
+    if (row.status !== S.claimed) throw new ApiError(409, "求助状态已变化，请刷新后重试");
   }, "status = $1", [S.running], { action: "start", toStatus: S.running });
-  await safeNotifyEvent("task.delivery_started", { title: "任务开始配送", body: "任务「" + task.title + "」已开始配送", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
+  await safeNotifyEvent("task.delivery_started", { title: "求助开始配送", body: "求助「" + task.title + "」已开始配送", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   return task;
 }
 
@@ -314,19 +314,19 @@ export async function deliverTask(id: string, user: User, proofDataUrl: string):
   if (typeof proofDataUrl !== "string" || !proofDataUrl.startsWith("data:image/")) throw new ApiError(400, "送达凭证格式不正确");
   const task = await transitionTask(id, user, row => {
     if (row.taker_id !== user.user_id) throw new ApiError(403, "只有接单者可以提交送达凭证");
-    if (row.status !== S.running) throw new ApiError(409, "任务状态已变化，请刷新后重试");
+    if (row.status !== S.running) throw new ApiError(409, "求助状态已变化，请刷新后重试");
   }, "status = $1, proof_url = $2", [S.awaitingConfirm, proofDataUrl], { action: "deliver", toStatus: S.awaitingConfirm, detail: { proof: true } });
-  await safeNotifyEvent("task.delivered", { title: "收到送达凭证", body: "任务「" + task.title + "」已提交送达凭证, 请及时确认", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
+  await safeNotifyEvent("task.delivered", { title: "收到送达凭证", body: "求助「" + task.title + "」已提交送达凭证, 请及时确认", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   return task;
 }
 
 export async function confirmTask(id: string, user: User): Promise<Task> {
   const task = await transitionTask(id, user, row => {
     if (row.publisher_id !== user.user_id) throw new ApiError(403, "只有发布者可以确认完成");
-    if (row.status !== S.awaitingConfirm) throw new ApiError(409, "任务状态已变化，请刷新后重试");
+    if (row.status !== S.awaitingConfirm) throw new ApiError(409, "求助状态已变化，请刷新后重试");
     if (!row.proof_url) throw new ApiError(409, "缺少送达凭证，暂时无法确认完成");
   }, "status = $1", [S.done], { action: "confirm", toStatus: S.done });
-  await safeNotifyEvent("task.confirmed", { title: "任务已完成", body: "任务「" + task.title + "」已由发布者确认完成", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
+  await safeNotifyEvent("task.confirmed", { title: "求助已完成", body: "求助「" + task.title + "」已由发布者确认完成", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   return task;
 }
 
@@ -339,14 +339,14 @@ export async function cancelTask(id: string, user: User, reason: string): Promis
     /* 发布者可以在待审核与待接单阶段取消, 已接单阶段发布者与接单者都可以取消 */
     if (owner && (row.status === S.pendingReview || row.status === S.open)) return;
     if ((owner || taker) && row.status === S.claimed) return;
-    if (!owner && !taker) throw new ApiError(403, "只有任务参与者可以取消任务");
-    throw new ApiError(409, "当前任务状态不允许取消，请刷新后检查任务状态");
+    if (!owner && !taker) throw new ApiError(403, "只有求助参与者可以取消求助");
+    throw new ApiError(409, "当前求助状态不允许取消，请刷新后检查求助状态");
   }, "status = $1, cancel_reason = $2, cancel_by = $3", [S.cancelled, trimmed, user.user_id], { action: "cancel", toStatus: S.cancelled, detail: { reason: trimmed } });
-  await safeNotifyEvent("task.cancelled", { title: "任务已取消", body: "任务「" + task.title + "」已取消", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
+  await safeNotifyEvent("task.cancelled", { title: "求助已取消", body: "求助「" + task.title + "」已取消", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: user.user_id });
   return task;
 }
 
-/* 待审核任务的修正与被驳回任务的重新提交: 校验与发布一致, 修改后统一回到待审核并清空上次审核结论 */
+/* 待审核求助的修正与被驳回求助的重新提交: 校验与发布一致, 修改后统一回到待审核并清空上次审核结论 */
 export async function updateRejectedTask(id: string, draft: TaskDraft, user: User): Promise<Task> {
   const safe = parseTaskDraft(draft);
   const first = Object.values(validateDraft(safe))[0];
@@ -357,14 +357,14 @@ export async function updateRejectedTask(id: string, draft: TaskDraft, user: Use
   let previousStatus: TaskStatus = S.rejected;
   const task = await transitionTask(id, user, row => {
     previousStatus = row.status;
-    if (row.publisher_id !== user.user_id) throw new ApiError(403, "只有发布者可以修改任务");
-    if (row.status !== S.rejected && row.status !== S.pendingReview) throw new ApiError(409, "只有待审核或已被驳回的任务可以修改");
+    if (row.publisher_id !== user.user_id) throw new ApiError(403, "只有发布者可以修改求助");
+    if (row.status !== S.rejected && row.status !== S.pendingReview) throw new ApiError(409, "只有待审核或已被驳回的求助可以修改");
   }, "title = $1, order_type = $2, pickup_location = $3, delivery_location = $4, expect_time = $5, fee = $6, item_note = $7, status = $8, review_note = NULL, reviewed_by = NULL, reviewed_at = NULL", [
     title, safe.order_type, safe.pickup_location, safe.delivery_location, expectTime, safe.fee, itemNote, S.pendingReview,
   ], { action: "update", toStatus: S.pendingReview, detail: { resubmitted: previousStatus === S.rejected } });
-  /* 已驳回任务重新提交时通知审核队列, 待审核期间的修正不重复提醒 */
+  /* 已驳回求助重新提交时通知审核队列, 待审核期间的修正不重复提醒 */
   if (previousStatus === S.rejected) {
-    await safeNotifyEvent("task.submitted", { title: "新任务待审核", body: "任务「" + title + "」已重新提交, 等待审核", refType: "task", refId: task.order_id, dedupeKey: String(Date.now()) }, { publisherId: user.user_id, operatorId: user.user_id });
+    await safeNotifyEvent("task.submitted", { title: "新求助待审核", body: "求助「" + title + "」已重新提交, 等待审核", refType: "task", refId: task.order_id, dedupeKey: String(Date.now()) }, { publisherId: user.user_id, operatorId: user.user_id });
   }
   return task;
 }
@@ -418,9 +418,9 @@ async function adminCancel(
     try {
       const locked = await client.query(SELECT_TASK + " WHERE t.order_id = $1 FOR UPDATE OF t", [id]);
       const row = locked.rows[0] as TaskRow | undefined;
-      if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
-      if (row.status === S.done) throw new ApiError(409, "已完成的任务不能强制取消");
-      if (row.status === S.cancelled && !allowCancelled) throw new ApiError(409, "任务已是已取消状态，无需重复操作");
+      if (!row) throw new ApiError(404, "求助不存在或已经移除，请刷新后重试");
+      if (row.status === S.done) throw new ApiError(409, "已完成的求助不能强制取消");
+      if (row.status === S.cancelled && !allowCancelled) throw new ApiError(409, "求助已是已取消状态，无需重复操作");
       await client.query(
         "UPDATE tasks SET status = $1, cancel_reason = $2, cancel_by = $3, updated_at = now() WHERE order_id = $4",
         [S.cancelled, trimmed, actor.user_id, id],
@@ -443,7 +443,7 @@ async function adminCancel(
       throw error;
     }
   });
-  await safeNotifyEvent("task.cancelled", { title: "任务已被下架", body: "任务「" + task.title + "」已被管理端取消", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: actor.user_id });
+  await safeNotifyEvent("task.cancelled", { title: "求助已被下架", body: "求助「" + task.title + "」已被管理端取消", refType: "task", refId: task.order_id }, { publisherId: task.publisher_id, takerId: task.taker_id, operatorId: actor.user_id });
   return task;
 }
 

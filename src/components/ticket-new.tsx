@@ -15,15 +15,15 @@ import {
   type TicketType,
 } from "./ticket-shared";
 
-/* 新建工单: 只提供举报, 任务争议与系统反馈三类, 账号申诉走独立入口。
-   任务举报从任务详情带入 taskId 并预填, 提交人身份与对象合法性由服务端校验。作者: XiKeOx */
+/* 新建工单: 只提供举报, 求助争议与系统反馈三类, 账号申诉走独立入口。
+   求助举报从求助详情带入 taskId 并预填, 提交人身份与对象合法性由服务端校验。作者: XiKeOx */
 
 const SUBMIT_TYPES: TicketType[] = ["report", "dispute", "feedback"];
 
 const TYPE_HINTS: Record<string, string> = {
-  report: "举报违规或虚假的任务内容，处理人为审核员，也可由管理员与开发者兼办。",
-  dispute: "对任务履行有异议，只有任务参与方可以发起，处理人为管理员。",
-  feedback: "提交功能缺陷或使用建议，处理人为开发者，可关联当前页面。",
+  report: "举报违规或虚假的求助内容。",
+  dispute: "对求助履行有异议，只有求助参与方可以发起。",
+  feedback: "提交功能缺陷或使用建议。",
 };
 
 const TASK_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -43,7 +43,7 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
   const needsTask = type === "report" || type === "dispute";
   const prefilled = !!initialTaskId && taskId.trim() === initialTaskId.trim();
 
-  /* 关联任务摘要只用于确认对象, 读取失败不影响提交, 服务端会再次校验; 输入停顿后再查询 */
+  /* 关联求助摘要只用于确认对象, 读取失败不影响提交, 服务端会再次校验; 输入停顿后再查询 */
   useEffect(() => {
     const id = taskId.trim();
     if (!needsTask || !TASK_ID_PATTERN.test(id)) { setTaskTitle(""); return; }
@@ -62,7 +62,7 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
     const next: FieldErrors = {};
     if (!title.trim() || title.trim().length > 60) next.title = "请填写1到60字的工单标题";
     if (!body.trim() || body.trim().length > 1000) next.body = "请填写1到1000字的情况说明";
-    if (needsTask && !TASK_ID_PATTERN.test(taskId.trim())) next.task = "请填写有效的关联任务编号";
+    if (needsTask && !TASK_ID_PATTERN.test(taskId.trim())) next.task = "请填写有效的关联求助编号";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -94,7 +94,7 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
 
   return <>
     <Link className="back-link" href="/tickets"><Icon name="back" size={17} />返回我的工单</Link>
-    <PageHeading eyebrow="NEW TICKET" title="新建工单" description="把情况写清楚，处理人才能准确判断。提交后可在我的工单里跟进进度。" />
+    <PageHeading title="新建工单" description="把情况写清楚，处理人才能准确判断。提交后可在我的工单里跟进进度。" />
     <div className="form-layout">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>
@@ -107,16 +107,16 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
             <small>{TYPE_HINTS[type]}</small>
           </div>
           {needsTask && <div className="field" style={{ marginTop: 18 }}>
-            <label htmlFor="ticket-target">关联任务编号 <span>*</span></label>
+            <label htmlFor="ticket-target">关联求助编号 <span>*</span></label>
             <input id="ticket-target" value={taskId} maxLength={64} onChange={event => { setTaskId(event.target.value); setErrors(previous => ({ ...previous, task: undefined })); }} placeholder="例如 XKO-1A2B3C4D" aria-invalid={!!errors.task} />
-            {errors.task ? <span className="field-error" role="alert">{errors.task}</span> : <small>{prefilled ? "已从任务详情带入，" : ""}{taskTitle ? "关联任务：" + taskTitle : "填写任务详情页显示的任务编号"}</small>}
+            {errors.task ? <span className="field-error" role="alert">{errors.task}</span> : <small>{prefilled ? "已从求助详情带入，" : ""}{taskTitle ? "关联求助：" + taskTitle : "填写求助详情页显示的求助编号"}</small>}
           </div>}
         </fieldset>
         <fieldset disabled={pending} style={{ marginTop: 24 }}>
           <legend>02 / 情况说明</legend>
           <div className="field">
             <label htmlFor="ticket-title">标题 <span>*</span></label>
-            <input id="ticket-title" value={title} maxLength={60} onChange={event => { setTitle(event.target.value); setErrors(previous => ({ ...previous, title: undefined })); }} placeholder="一句话概括问题，例如 任务内容与实际不符" aria-invalid={!!errors.title} />
+            <input id="ticket-title" value={title} maxLength={60} onChange={event => { setTitle(event.target.value); setErrors(previous => ({ ...previous, title: undefined })); }} placeholder="一句话概括问题，例如 求助内容与实际不符" aria-invalid={!!errors.title} />
             {errors.title && <span className="field-error" role="alert">{errors.title}</span>}
           </div>
           <div className="field" style={{ marginTop: 18 }}>
@@ -128,7 +128,7 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
         </fieldset>
         <div className="form-submit">
           <button className="button primary submit-button" type="submit" disabled={pending}><Icon name="send" size={18} />{pending ? "正在提交…" : "提交工单"}</button>
-          <span className="muted form-caption">提交后由对应处理角色受理，处理结论会以公开回复告知。</span>
+          <span className="muted form-caption">提交后可在我的工单中跟进进度。</span>
         </div>
       </form>
       <aside className="form-aside">
@@ -146,9 +146,8 @@ export function TicketNewView({ initialType, initialTaskId }: { initialType?: st
         <div className="safety-note">
           <Icon name="shield" />
           <h3>关于处置结果</h3>
-          <p>举报属实会由处理人下架违规任务或移交账号处罚；处置由管理端完成，提交人只能补充说明与撤销工单。</p>
+          <p>举报属实会下架违规求助或移交账号处罚；提交人可补充说明与撤销工单。</p>
         </div>
-        {prefilled && <p className="demo-footnote">本次举报由任务详情页带入关联任务，如需更换任务请在任务详情页重新发起。</p>}
       </aside>
     </div>
     <TicketNotice notice={notice} onClose={dismiss} />

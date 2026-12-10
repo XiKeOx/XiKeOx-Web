@@ -7,8 +7,8 @@ import { ConfirmButton, StatusBadge } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/roles";
 import { TASK_STATUSES, formatDate, isTask, money, type Task, type TaskStatus, type User } from "@/lib/tasks";
 
-/* 任务管理视图: 全量任务只读列表, 管理员可强制取消或软删除, 均须填写原因并留审计。
-   任务状态与审计由任务模块服务实现, 本页面只调用其管理接口。作者: XiKeOx */
+/* 求助管理视图: 全量求助只读列表, 管理员可强制取消或软删除, 均须填写原因并留审计。
+   求助状态与审计由求助模块服务实现, 本页面只调用其管理接口。作者: XiKeOx */
 
 const PAGE_SIZE = 10;
 const CANCELLABLE: TaskStatus[] = ["待审核", "待接单", "已接单", "进行中", "待确认", "已驳回"];
@@ -23,9 +23,9 @@ function describeError(error: unknown): string {
 }
 
 function parseTaskPage(payload: unknown): TaskListResult {
-  if (!payload || typeof payload !== "object") throw new AdminApiError("任务列表返回格式不符合约定");
+  if (!payload || typeof payload !== "object") throw new AdminApiError("求助列表返回格式不符合约定");
   const record = payload as { items?: unknown; total?: unknown; page?: unknown; pageSize?: unknown };
-  if (!Array.isArray(record.items)) throw new AdminApiError("任务列表返回格式不符合约定");
+  if (!Array.isArray(record.items)) throw new AdminApiError("求助列表返回格式不符合约定");
   return {
     items: record.items.filter(isTask),
     total: typeof record.total === "number" ? record.total : record.items.length,
@@ -95,7 +95,7 @@ export function AdminTasksView({ actor }: { actor: User }) {
       const path = "/api/admin/tasks/" + encodeURIComponent(pending.order_id) + (pending.kind === "cancel" ? "/force-cancel" : "");
       const body = JSON.stringify(trimmed ? { reason: trimmed } : {});
       await adminRequest<Task>(path, { method: pending.kind === "cancel" ? "POST" : "DELETE", body });
-      setNotice({ message: (pending.kind === "cancel" ? "已强制取消任务 " : "已软删除任务 ") + pending.order_id + ", 操作已写入审计", kind: "success" });
+      setNotice({ message: (pending.kind === "cancel" ? "已强制取消求助 " : "已软删除求助 ") + pending.order_id + ", 操作已写入审计", kind: "success" });
       setPending(null);
       setReason("");
       await load();
@@ -108,24 +108,24 @@ export function AdminTasksView({ actor }: { actor: User }) {
 
   return <div className="admin-stack">
     <div className="page-heading">
-      <div><p className="eyebrow">TASK GOVERNANCE</p><h1>任务管理</h1><p className="muted">查看全量任务, 强制取消或软删除违规任务; 每次处置必须填写原因并写入审计。</p></div>
+      <div><h1>求助管理</h1><p className="muted">查看全量求助, 强制取消或软删除违规求助; 每次处置必须填写原因并写入审计。</p></div>
       <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
     <section className="admin-panel">
-      <div className="admin-panel-head"><div><h2>全量任务</h2><p>共 {total} 条任务; 状态筛选与关键字匹配标题, 任务编号与参与人。</p></div></div>
+      <div className="admin-panel-head"><div><h2>全量求助</h2><p>共 {total} 条求助; 状态筛选与关键字匹配标题, 求助编号与参与人。</p></div></div>
       <div className="admin-toolbar">
-        <label className="admin-field wide">关键字<input value={keyword} maxLength={60} placeholder="标题, 任务编号或参与人" onChange={event => setKeyword(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { setPage(1); setAppliedKeyword(keyword.trim()); } }} /></label>
+        <label className="admin-field wide">关键字<input value={keyword} maxLength={60} placeholder="标题, 求助编号或参与人" onChange={event => setKeyword(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { setPage(1); setAppliedKeyword(keyword.trim()); } }} /></label>
         <label className="admin-field">状态<select value={statusFilter} onChange={event => { setPage(1); setStatusFilter(event.target.value); }}><option value="">全部状态</option>{TASK_STATUSES.map(status => <option key={status} value={status}>{status}</option>)}</select></label>
         <button type="button" className="button primary" onClick={() => { setPage(1); setAppliedKeyword(keyword.trim()); }}>查询</button>
         <button type="button" className="button secondary" onClick={() => { setKeyword(""); setAppliedKeyword(""); setStatusFilter(""); setPage(1); }}>重置</button>
       </div>
       {loadError ? <div className="admin-error"><Icon name="info" size={17} /><span>{loadError}</span><button type="button" className="text-button" onClick={() => void load()}>重试</button></div>
         : <div className="admin-table-wrap"><table className="admin-table">
-        <thead><tr><th scope="col">任务编号</th><th scope="col">标题</th><th scope="col">类型</th><th scope="col">发布者</th><th scope="col">接单者</th><th scope="col">状态</th><th scope="col">跑腿费</th><th scope="col">期望送达</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
+        <thead><tr><th scope="col">求助编号</th><th scope="col">标题</th><th scope="col">类型</th><th scope="col">发布者</th><th scope="col">接单者</th><th scope="col">状态</th><th scope="col">跑腿费</th><th scope="col">期望送达</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
         <tbody>
-          {loading ? <tr><td colSpan={10} className="admin-empty">正在加载任务列表</td></tr>
-            : rows.length === 0 ? <tr><td colSpan={10} className="admin-empty">没有符合条件的任务</td></tr>
+          {loading ? <tr><td colSpan={10} className="admin-empty">正在加载求助列表</td></tr>
+            : rows.length === 0 ? <tr><td colSpan={10} className={"admin-empty" + (appliedKeyword || statusFilter ? " empty" : "")}>没有符合条件的求助</td></tr>
             : rows.map(task => {
               const cancellable = CANCELLABLE.includes(task.status);
               return <Fragment key={task.order_id}>

@@ -4,7 +4,7 @@
 export const SESSION_COOKIE_NAME = "xikeox_session";
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-/* 任务编号外观: 前缀与随机段长度 */
+/* 求助编号外观: 前缀与随机段长度 */
 export const ORDER_ID_PREFIX = "XKO-";
 export const ORDER_ID_RANDOM_BYTES = 4;
 

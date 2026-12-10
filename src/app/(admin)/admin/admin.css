@@ -141,10 +141,15 @@
   min-width: 200px;
 }
 
-.admin-field input,
-.admin-field select {
+.admin-field input {
   padding: 9px 11px;
   font-size: 12px;
+}
+.admin-field select {
+  padding: 8px 30px 8px 10px;
+  font-size: 12px;
+  background-position: right 9px center;
+  background-size: 10px 6px;
 }
 
 .admin-toolbar .button {
@@ -152,6 +157,21 @@
   font-size: 12px;
 }
 
+.admin-json {
+  margin: 0;
+  padding: 14px 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #334536;
+  background: #fff;
+  border-top: 1px solid var(--border);
+}
+.admin-expanded-cell {
+  padding: 0 !important;
+  background: #f7faf3;
+}
 .admin-table-wrap {
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -236,8 +256,10 @@
 .admin-table td > select {
   width: auto;
   min-width: 104px;
-  padding: 6px 8px;
+  padding: 6px 26px 6px 8px;
   font-size: 12px;
+  background-position: right 7px center;
+  background-size: 9px 6px;
 }
 
 .admin-actions {
@@ -255,8 +277,10 @@
 .admin-actions select {
   width: auto;
   min-width: 96px;
-  padding: 6px 8px;
+  padding: 6px 24px 6px 8px;
   font-size: 11px;
+  background-position: right 6px center;
+  background-size: 9px 6px;
 }
 
 .admin-secret {
@@ -289,6 +313,29 @@
   color: #8b6b3d;
 }
 
+.admin-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-password-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-password-row input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.field-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
 .admin-form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -336,6 +383,18 @@
   font-size: 12px;
 }
 
+.admin-empty.empty {
+  color: #963e37;
+  background: #fff8f5;
+  border-color: #e2bab1 !important;
+}
+.admin-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #3f5143;
+  font-size: 12px;
+  font-weight: 600;
+}
 .admin-empty {
   padding: 38px 16px;
   text-align: center;
@@ -554,7 +613,7 @@
     height: 140px;
     gap: 6px;
   }
-  /* 窄屏柱状图无法容纳"任务 / 工单"数值, 隐藏后保留图表容器上的 aria-label */
+  /* 窄屏柱状图无法容纳"求助 / 工单"数值, 隐藏后保留图表容器上的 aria-label */
   .admin-trend-values {
     display: none;
   }

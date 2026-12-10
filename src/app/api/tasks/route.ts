@@ -4,7 +4,7 @@ import { createTask } from "@/lib/server/tasks-service";
 import { queryTasks } from "@/lib/server/tasks/query";
 import type { TaskDraft } from "@/lib/tasks";
 
-/* 任务列表与发布: GET 由查询服务承载, POST 发布后进入待审核。作者: XiKeOx */
+/* 求助列表与发布: GET 由查询服务承载, POST 发布后进入待审核。作者: XiKeOx */
 
 export async function GET(request: Request) {
   return serve(async () => {

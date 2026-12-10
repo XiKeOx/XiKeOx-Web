@@ -8,7 +8,7 @@ export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export const CATEGORY_LABELS: Record<NotificationCategory, string> = {
   ticket: "工单",
-  task: "任务",
+  task: "求助",
   account: "账号",
   message: "私信",
   system: "系统",
@@ -67,7 +67,7 @@ export type NotificationRoute = {
 
 /* 事件路由表: 键为事件名, 同一事件对同一接收人只生成一条通知。 */
 const ROUTES = {
-  /* 任务争议的对方参与人也收到已受理提示, 由调用方在 context 中给出 counterpartId */
+  /* 求助争议的对方参与人也收到已受理提示, 由调用方在 context 中给出 counterpartId */
   "ticket.created": { category: "ticket", duty: "ticket-duty", visible: "ticket-visible", personal: ["counterpart"] },
   "ticket.escalated": { category: "ticket", duty: ["admin"], visible: ["developer"], personal: ["previousAssignee"] },
   "ticket.claimed": { category: "ticket", duty: [], visible: "ticket-duty", personal: ["requester"] },
@@ -173,7 +173,7 @@ export function recipientsForEvent(eventKey: EventKey, context: NotifyContext = 
   const ticketType = context.ticketType && isTicketType(context.ticketType) ? context.ticketType : "report";
   /* 提交人回复与重新打开默认通知原处理人, 尚未认领时回到工单职责队列 */
   const handlerMissing = (eventKey === "ticket.replied" || eventKey === "ticket.reopened") && !normalizeId(context.assigneeId);
-  /* 只有任务争议通知其他参与人, 举报与申诉不向对方暴露提交人 */
+  /* 只有求助争议通知其他参与人, 举报与申诉不向对方暴露提交人 */
   const allowCounterpart = eventKey !== "ticket.created" || ticketType === "dispute";
   const targets = allowCounterpart ? route.personal : route.personal.filter(target => target !== "counterpart");
   return {

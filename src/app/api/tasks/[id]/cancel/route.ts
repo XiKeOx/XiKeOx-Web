@@ -3,7 +3,7 @@ import { requireActiveUser } from "@/lib/server/authz";
 import { cancelTask } from "@/lib/server/tasks-service";
 import { validateTaskId } from "@/lib/server/tasks/validation";
 
-/* 取消任务: 发布者在待审核与待接单可取消, 已接单阶段发布者与接单者均可取消; 必须填写原因。作者: XiKeOx */
+/* 取消求助: 发布者在待审核与待接单可取消, 已接单阶段发布者与接单者均可取消; 必须填写原因。作者: XiKeOx */
 
 type CancelBody = { reason?: unknown };
 

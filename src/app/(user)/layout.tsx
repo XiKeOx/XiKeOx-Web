@@ -21,7 +21,7 @@ function originalPath(raw: string | null): string {
   }
 }
 
-/* 任务大厅与我的任务属于业务页面, 停用账号与审核员, 管理员都不能进入 */
+/* 求助大厅与我的求助属于业务页面, 停用账号与审核员, 管理员都不能进入 */
 function taskHallPath(path: string): boolean {
   return path === "/tasks" || path.startsWith("/tasks/") || path === "/my-tasks" || path.startsWith("/my-tasks/");
 }

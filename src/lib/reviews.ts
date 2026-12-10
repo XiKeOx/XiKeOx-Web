@@ -1,4 +1,4 @@
-/* 任务互评模型: 评分与标签取值前后端共用, 不引入服务端依赖。作者: XiKeOx */
+/* 求助互评模型: 评分与标签取值前后端共用, 不引入服务端依赖。作者: XiKeOx */
 
 import type { Role } from "./roles";
 
@@ -30,7 +30,7 @@ export type RatingSummary = { average: number; count: number };
 
 export const EMPTY_RATING: RatingSummary = { average: 0, count: 0 };
 
-/* 任务详情返回的评价视图: 双方评价, 本人评价状态与两方信用汇总 */
+/* 求助详情返回的评价视图: 双方评价, 本人评价状态与两方信用汇总 */
 export type TaskReviewView = {
   items: Review[];
   mine: Review | null;

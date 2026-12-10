@@ -4,8 +4,8 @@ import { ApiError } from "../api";
 import type { Role } from "../../roles";
 import type { User } from "../../tasks";
 
-/* 任务事件: 每次状态迁移在同一事务内追加一条记录, 供参与方与处理角色核对处理过程。
-   事件表只追加, 不提供修改与删除; 查询范围与任务详情一致。作者: XiKeOx */
+/* 求助事件: 每次状态迁移在同一事务内追加一条记录, 供参与方与处理角色核对处理过程。
+   事件表只追加, 不提供修改与删除; 查询范围与求助详情一致。作者: XiKeOx */
 
 export type TaskEventAction = "create" | "update" | "review.approve" | "review.reject" | "review.takedown" | "claim" | "start" | "deliver" | "confirm" | "cancel" | "expire";
 
@@ -62,7 +62,7 @@ export async function readTaskEvents(executor: Executor, orderId: string, limit 
     + " WHERE e.order_id = $1 ORDER BY e.created_at DESC, e.event_id DESC LIMIT $2",
     [orderId, limit],
   );
-  /* 取最近若干条后恢复为时间升序, 长历史任务不会丢掉最新动作 */
+  /* 取最近若干条后恢复为时间升序, 长历史求助不会丢掉最新动作 */
   return (result.rows as EventRow[]).reverse().map(item => ({
     event_id: String(item.event_id),
     action: item.action,
@@ -79,8 +79,8 @@ export async function readTaskEvents(executor: Executor, orderId: string, limit 
 export async function listTaskEvents(orderId: string, actor: User): Promise<TaskEvent[]> {
   const task = await getPool().query("SELECT publisher_id, taker_id FROM tasks WHERE order_id = $1", [orderId]);
   const row = task.rows[0] as { publisher_id: string; taker_id: string | null } | undefined;
-  if (!row) throw new ApiError(404, "任务不存在或已经移除，请刷新后重试");
+  if (!row) throw new ApiError(404, "求助不存在或已经移除，请刷新后重试");
   const participant = actor.user_id === row.publisher_id || (row.taker_id !== null && actor.user_id === row.taker_id);
-  if (!participant && !STAFF_ROLES.includes(actor.role)) throw new ApiError(403, "无权查看该任务的处理记录");
+  if (!participant && !STAFF_ROLES.includes(actor.role)) throw new ApiError(403, "无权查看该求助的处理记录");
   return readTaskEvents(getPool(), orderId);
 }

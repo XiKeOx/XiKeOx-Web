@@ -19,8 +19,8 @@ export const SETTING_DEFINITIONS = {
     fallback: true,
   },
   "feature.task.review": {
-    label: "任务前置审核",
-    description: "开启后新发布任务需审核通过才进入任务大厅",
+    label: "求助前置审核",
+    description: "开启后新发布求助需审核通过才进入求助大厅",
     fallback: true,
   },
   "feature.ticket.certification": {

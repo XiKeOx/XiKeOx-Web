@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { AdminApiError, AdminNotice, adminRequest, type AdminNoticeState } from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { ROLE_LABELS, isRole } from "@/lib/roles";
@@ -20,9 +20,9 @@ const ACTION_LABELS: Record<string, string> = {
   "account.revoke_sessions": "强制下线",
   "account.email_change": "修改邮箱",
   "account.developer_login": "开发者登录",
-  "task.review.create": "提交任务互评",
-  "task.force-cancel": "强制取消任务",
-  "task.delete": "软删除任务",
+  "task.review.create": "提交求助互评",
+  "task.force-cancel": "强制取消求助",
+  "task.delete": "软删除求助",
 };
 
 function describeError(error: unknown): string {
@@ -50,6 +50,7 @@ export function AuditView({ actor }: { actor: User }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState<AdminNoticeState>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const requestId = useRef(0);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -98,7 +99,7 @@ export function AuditView({ actor }: { actor: User }) {
 
   return <div className="admin-stack">
     <div className="page-heading">
-      <div><p className="eyebrow">AUDIT TRAIL</p><h1>审计日志</h1><p className="muted">只读检索管理动作留痕, 记录只追加, 不提供删除入口。共 {total} 条记录。</p></div>
+      <div><h1>审计日志</h1><p className="muted">只读检索管理动作留痕, 记录只追加, 不提供删除入口。共 {total} 条记录。</p></div>
       <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
@@ -117,15 +118,21 @@ export function AuditView({ actor }: { actor: User }) {
         <thead><tr><th scope="col">时间</th><th scope="col">操作者</th><th scope="col">角色</th><th scope="col">动作</th><th scope="col">对象</th><th scope="col">详情</th></tr></thead>
         <tbody>
           {loading ? <tr><td colSpan={6} className="admin-empty">正在加载审计记录</td></tr>
-            : rows.length === 0 ? <tr><td colSpan={6} className="admin-empty">没有符合条件的审计记录</td></tr>
-            : rows.map(row => <tr key={row.log_id}>
-              <td>{formatDate(row.created_at)}</td>
-              <td>{row.actor_name || "—"}<span className="admin-sub">{row.actor_id}</span></td>
-              <td>{isRole(row.actor_role) ? ROLE_LABELS[row.actor_role] : row.actor_role}</td>
-              <td>{ACTION_LABELS[row.action] || row.action}<span className="admin-sub">{row.action}</span></td>
-              <td>{row.target_type}<span className="admin-sub">{row.target_id || "—"}</span></td>
-              <td><span className="admin-detail" title={detailText(row.detail)}>{detailText(row.detail)}</span></td>
-            </tr>)}
+            : rows.length === 0 ? <tr><td colSpan={6} className={"admin-empty" + (applied.from || applied.to || applied.actor || applied.action ? " empty" : "")}>没有符合条件的审计记录</td></tr>
+            : rows.map(row => {
+              const open = expanded === row.log_id;
+              return <Fragment key={row.log_id}>
+                <tr>
+                  <td>{formatDate(row.created_at)}</td>
+                  <td>{row.actor_name || "—"}<span className="admin-sub">{row.actor_id}</span></td>
+                  <td>{isRole(row.actor_role) ? ROLE_LABELS[row.actor_role] : row.actor_role}</td>
+                  <td>{ACTION_LABELS[row.action] || row.action}{!ACTION_LABELS[row.action] && <span className="admin-sub">{row.action}</span>}</td>
+                  <td>{row.target_type}<span className="admin-sub">{row.target_id || "—"}</span></td>
+                  <td><span className="admin-detail">{detailText(row.detail)}</span><button type="button" className="text-button" aria-expanded={open} onClick={() => setExpanded(open ? null : row.log_id)}>{open ? "收起" : "展开"}</button></td>
+                </tr>
+                {open && <tr><td className="admin-expanded-cell" colSpan={6}><pre className="admin-json">{detailText(row.detail)}</pre></td></tr>}
+              </Fragment>;
+            })}
         </tbody>
       </table></div>}
       <div className="admin-pagination">

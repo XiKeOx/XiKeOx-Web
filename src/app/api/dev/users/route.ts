@@ -7,6 +7,8 @@ export async function POST(request: Request) {
   return serve(async () => {
     const actor = await requireDeveloper();
     const body = await readJson<CreateUserInput>(request);
-    return ok(await createUserAccount(actor, body), 201);
+    const response = ok(await createUserAccount(actor, body), 201);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   });
 }

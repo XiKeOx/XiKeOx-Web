@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminApiError, AdminNotice, adminRequest, type AdminNoticeState } from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { ConfirmButton } from "@/components/ui";
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/roles";
 import { formatDate, type User } from "@/lib/tasks";
-import type { ManagedUser, TemporaryCredential, UserListResult } from "@/lib/server/users-service";
+import type { ManagedUser, UserListResult } from "@/lib/server/users-service";
 
 /* 账号管理视图: 列表筛选, 角色与状态调整, 密码重置与强制下线。
    页面只负责展示与二次确认, 目标范围与本人保护全部由服务端判定。作者: XiKeOx */
@@ -14,7 +15,6 @@ import type { ManagedUser, TemporaryCredential, UserListResult } from "@/lib/ser
 const PAGE_SIZE = 10;
 const ASSIGNABLE_ROLES: Role[] = ["user", "reviewer", "admin"];
 
-type Credential = { user_id: string; password: string };
 
 function describeError(error: unknown): string {
   if (error instanceof AdminApiError) return error.message;
@@ -35,9 +35,6 @@ export function UsersView({ actor }: { actor: User }) {
   const [notice, setNotice] = useState<AdminNoticeState>(null);
   const [busy, setBusy] = useState("");
   const [draftRoles, setDraftRoles] = useState<Record<string, Role>>({});
-  const [credential, setCredential] = useState<Credential | null>(null);
-  const [createForm, setCreateForm] = useState<{ user_id: string; display_name: string; role: Role }>({ user_id: "", display_name: "", role: "user" });
-  const [creating, setCreating] = useState(false);
   const requestId = useRef(0);
   const isDeveloper = actor.role === "developer";
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -110,24 +107,11 @@ export function UsersView({ actor }: { actor: User }) {
     }
   }
 
-  async function resetPassword(row: ManagedUser): Promise<void> {
-    setBusy("reset:" + row.user_id);
-    try {
-      const data = await adminRequest<TemporaryCredential>(updatePath(row) + "/reset-password", { method: "POST" });
-      setCredential({ user_id: data.user.user_id, password: data.temporary_password });
-      setNotice({ message: "已重置 " + row.display_name + " 的密码, 该账号需重新登录并立即改密", kind: "success" });
-      await load();
-    } catch (error) {
-      setNotice({ message: describeError(error), kind: "error" });
-    } finally {
-      setBusy("");
-    }
-  }
 
   async function revokeSessions(row: ManagedUser): Promise<void> {
     setBusy("revoke:" + row.user_id);
     try {
-      const data = await adminRequest<{ removed: number }>(updatePath(row) + "/revoke-sessions", { method: "POST" });
+      const data = await adminRequest<{ removed: number }>("/api/admin/users/" + encodeURIComponent(row.user_id) + "/revoke-sessions", { method: "POST" });
       setNotice({ message: "已强制 " + row.display_name + " 下线, 清除 " + data.removed + " 个登录会话", kind: "success" });
       await load();
     } catch (error) {
@@ -137,55 +121,17 @@ export function UsersView({ actor }: { actor: User }) {
     }
   }
 
-  async function submitCreate(event: React.FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    if (!createForm.user_id.trim() || !createForm.display_name.trim()) {
-      setNotice({ message: "请填写学号与昵称", kind: "error" });
-      return;
-    }
-    setCreating(true);
-    try {
-      const data = await adminRequest<TemporaryCredential>("/api/dev/users", { method: "POST", body: JSON.stringify(createForm) });
-      setCredential({ user_id: data.user.user_id, password: data.temporary_password });
-      setNotice({ message: "已创建账号 " + data.user.user_id + ", 请转交临时密码", kind: "success" });
-      setCreateForm({ user_id: "", display_name: "", role: "user" });
-      if (page !== 1) setPage(1); else await load();
-    } catch (error) {
-      setNotice({ message: describeError(error), kind: "error" });
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  async function copyCredential(): Promise<void> {
-    if (!credential) return;
-    try {
-      await navigator.clipboard.writeText(credential.password);
-      setNotice({ message: "临时密码已复制到剪贴板", kind: "success" });
-    } catch {
-      setNotice({ message: "复制失败, 请手动选择密码文本后转交", kind: "error" });
-    }
-  }
 
   return <div className="admin-stack">
     <div className="page-heading">
-      <div><p className="eyebrow">ACCOUNT GOVERNANCE</p><h1>账号管理</h1><p className="muted">管理员可调整普通用户与审核员; 开发者可创建账号并调整管理员。所有写操作写入审计。</p></div>
-      <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
+      <div><h1>账号管理</h1><p className="muted">管理员可调整普通用户与审核员; 开发者可创建账号并调整管理员。所有写操作写入审计。</p></div>
+      <div className="admin-heading-actions">
+        {isDeveloper && <Link className="button primary" href="/admin/users/new"><Icon name="plus" size={18} />创建账号</Link>}
+        <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
+      </div>
     </div>
 
-    {credential && <div className="admin-secret"><Icon name="info" size={18} /><span>账号 <strong>{credential.user_id}</strong> 的临时密码:</span><code>{credential.password}</code><button type="button" className="text-button" onClick={() => void copyCredential()}>复制</button><button type="button" className="icon-button" aria-label="关闭临时密码提示" onClick={() => setCredential(null)}><Icon name="close" size={16} /></button><p>临时密码仅显示一次, 请通过安全渠道转交; 该账号首次登录必须先修改密码。</p></div>}
 
-    {isDeveloper ? <section className="admin-panel">
-      <div className="admin-panel-head"><div><h2>创建账号</h2><p>角色只能是普通用户, 审核员或管理员; 页面与接口均不提供创建开发者账号的入口。</p></div></div>
-      <form onSubmit={event => void submitCreate(event)}>
-        <div className="admin-form-grid">
-          <label className="admin-field">学号<input value={createForm.user_id} maxLength={32} autoComplete="off" placeholder="4到32位字母, 数字, 下划线或连字符" onChange={event => setCreateForm(prev => ({ ...prev, user_id: event.target.value }))} /></label>
-          <label className="admin-field">昵称<input value={createForm.display_name} maxLength={20} autoComplete="off" placeholder="1到20字" onChange={event => setCreateForm(prev => ({ ...prev, display_name: event.target.value }))} /></label>
-          <label className="admin-field">角色<select value={createForm.role} onChange={event => setCreateForm(prev => ({ ...prev, role: event.target.value as Role }))}>{ASSIGNABLE_ROLES.map(role => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}</select></label>
-          <div className="admin-form-actions"><button type="submit" className="button primary" disabled={creating}>{creating ? "正在创建" : "创建账号"}</button></div>
-        </div>
-      </form>
-    </section> : <p className="admin-hint">当前身份为管理员: 可以调整普通用户与审核员, 不能创建账号, 也不能操作管理员或开发者账号。创建账号与管理员角色调整仅开发者可用。</p>}
 
     <section className="admin-panel">
       <div className="admin-panel-head"><div><h2>账号列表</h2><p>按学号或昵称检索, 支持角色与状态筛选; 共 {total} 个账号。</p></div></div>
@@ -201,7 +147,7 @@ export function UsersView({ actor }: { actor: User }) {
         <thead><tr><th scope="col">学号</th><th scope="col">昵称</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col">认证</th><th scope="col">创建时间</th><th scope="col">会话</th><th scope="col">操作</th></tr></thead>
         <tbody>
           {loading ? <tr><td colSpan={8} className="admin-empty">正在加载账号列表</td></tr>
-            : rows.length === 0 ? <tr><td colSpan={8} className="admin-empty">没有符合条件的账号, 可调整筛选或关键字后重试</td></tr>
+            : rows.length === 0 ? <tr><td colSpan={8} className={"admin-empty" + (appliedKeyword || roleFilter || statusFilter ? " empty" : "")}>没有符合条件的账号, 可调整筛选或关键字后重试</td></tr>
             : rows.map(row => {
               const allowed = manageable(row);
               const nextRole = draftRoles[row.user_id] ?? row.role;
@@ -216,9 +162,9 @@ export function UsersView({ actor }: { actor: User }) {
                 <td><div className="admin-actions">
                   {allowed && nextRole !== row.role && <><ConfirmButton className="button compact primary" confirmText="确认调整角色" disabled={!!busy} onConfirm={() => void applyRole(row)}>确认调整角色</ConfirmButton><button type="button" className="text-button" onClick={() => setDraftRoles(prev => { const next = { ...prev }; delete next[row.user_id]; return next; })}>取消</button></>}
                   <ConfirmButton className="button compact secondary" confirmText="确认禁用" disabled={!allowed || !!busy} onConfirm={() => void toggleStatus(row)}>{row.status === "active" ? "禁用" : "启用"}</ConfirmButton>
-                  <ConfirmButton className="button compact secondary" confirmText="确认重置密码" disabled={!allowed || !!busy} onConfirm={() => void resetPassword(row)}>重置密码</ConfirmButton>
+                  {allowed && <Link className="button compact secondary" href={"/admin/users/" + encodeURIComponent(row.user_id) + "/reset-password?name=" + encodeURIComponent(row.display_name)}>重置密码</Link>}
                   <ConfirmButton className="button compact secondary" confirmText="确认强制下线" disabled={!allowed || !!busy} onConfirm={() => void revokeSessions(row)}>强制下线</ConfirmButton>
-                  {!allowed && <span className="admin-sub">{row.user_id === actor.user_id ? "本人账号" : row.role === "developer" ? "仅后端配置" : "仅开发者可操作"}</span>}
+                  {!allowed && <span className="admin-sub">{row.user_id === actor.user_id ? "本人账号" : "仅开发者可操作"}</span>}
                 </div></td>
               </tr>;
             })}

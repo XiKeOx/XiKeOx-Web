@@ -5,7 +5,7 @@ import { ratingSummaries } from "./task-review-service";
 import type { Role } from "../roles";
 import { isReviewTag, type PublicProfile, type Review, type ReviewTag } from "../reviews";
 
-/* 用户公开主页: 汇总参与任务的数量与互评结果, 供任务参与方判断是否接单或交付。
+/* 用户公开主页: 汇总参与求助的数量与互评结果, 供求助参与方判断是否接单或交付。
    对外只展示昵称与信用信息, 不展示学号与联系方式; 角色仅用于展示职责。作者: XiKeOx */
 
 const USER_ID_PATTERN = /^[A-Za-z0-9_-]{4,32}$/;

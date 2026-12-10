@@ -3,7 +3,7 @@ import { type AccountStatus, type Role, canUseBusiness } from "./roles";
 export const TASK_TYPES = ["代取", "代送", "代买"] as const;
 export const TASK_STATUSES = ["待审核", "待接单", "已接单", "进行中", "待确认", "已完成", "已取消", "已驳回"] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
-/* 任务状态常量: 服务端状态机与页面判定共用同一份取值 */
+/* 求助状态常量: 服务端状态机与页面判定共用同一份取值 */
 export const TASK_STATUS = {
   pendingReview: "待审核",
   open: "待接单",
@@ -35,7 +35,7 @@ export type Task = {
   proof_url?: string;
   cancel_reason?: string;
   cancel_by?: string;
-  /* 审核结论: 仅参与者, 管理员, 开发者, 以及待审核任务的审核员可见 */
+  /* 审核结论: 仅参与者, 管理员, 开发者, 以及待审核求助的审核员可见 */
   review_note?: string;
   reviewed_by?: string;
   reviewed_at?: string;
@@ -48,7 +48,7 @@ export type DraftErrors = Partial<Record<keyof TaskDraft, string>>;
 export const CAMPUS_LOCATIONS = ["校园快递服务站", "第一教学楼", "第二教学楼", "图书馆", "第一食堂", "第二食堂", "学生公寓1栋", "学生公寓2栋", "学生公寓3栋", "大学生活动中心"];
 export const PROJECT_AUTHOR = "XiKeOx";
 
-/* 超时判定只用于提示: 已接单后的任务不受期望送达时间限制, 由双方沟通处理 */
+/* 超时判定只用于提示: 已接单后的求助不受期望送达时间限制, 由双方沟通处理 */
 export const OVERDUE_STATUSES: TaskStatus[] = ["已接单", "进行中", "待确认"];
 export function isOverdue(task: Task, now = Date.now()): boolean {
   return OVERDUE_STATUSES.includes(task.status) && Number.isFinite(Date.parse(task.expect_time)) && Date.parse(task.expect_time) < now;
@@ -90,8 +90,8 @@ export function canAct(task: Task, user: User | null, action: TaskAction) {
 
 export function validateDraft(draft: TaskDraft, now = Date.now()): DraftErrors {
   const errors: DraftErrors = {};
-  if (!draft.title.trim() || draft.title.trim().length > 40) errors.title = "请填写1—40字的任务标题";
-  if (!TASK_TYPES.includes(draft.order_type)) errors.order_type = "请选择有效的任务类型";
+  if (!draft.title.trim() || draft.title.trim().length > 40) errors.title = "请填写1—40字的求助标题";
+  if (!TASK_TYPES.includes(draft.order_type)) errors.order_type = "请选择有效的求助类型";
   if (!CAMPUS_LOCATIONS.includes(draft.pickup_location)) errors.pickup_location = "请选择校内取件地点";
   if (!CAMPUS_LOCATIONS.includes(draft.delivery_location)) errors.delivery_location = "请选择校内送达地点";
   if (!Number.isFinite(draft.fee) || draft.fee <= 0 || !Number.isSafeInteger(Math.round(draft.fee * 100)) || Math.abs(draft.fee * 100 - Math.round(draft.fee * 100)) > 0.00001) errors.fee = "跑腿费须大于0，且最多保留两位小数";

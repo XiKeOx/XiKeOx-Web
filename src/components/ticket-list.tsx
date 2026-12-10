@@ -80,16 +80,16 @@ export function TicketListView() {
   const visible = items.filter(ticket => inGroup(ticket, group));
 
   return <>
-    <PageHeading eyebrow="MY TICKETS" title="我的工单" description="举报、任务争议与系统反馈都在这里跟进。提交人可补充说明与撤销，处置由管理端完成。" action={<Link className="button primary" href="/tickets/new"><Icon name="plus" size={18} />新建工单</Link>} />
-    <div className="notice-strip"><Icon name="shield" size={18} /><span>任务举报可从任务详情页直接带入；同一对象存在未结束工单时不能重复提交。</span></div>
+    <PageHeading title="我的工单" description="举报、求助争议与系统反馈都在这里跟进。提交人可补充说明与撤销。" action={<Link className="button primary" href="/tickets/new"><Icon name="plus" size={18} />新建工单</Link>} />
+    <div className="notice-strip"><Icon name="shield" size={18} /><span>求助举报可从求助详情页直接带入；同一对象存在未结束工单时不能重复提交。</span></div>
     <div className="my-task-tabs" aria-label="工单状态筛选">{GROUPS.map(value => <button key={value} type="button" className={group === value ? "active" : ""} aria-pressed={group === value} onClick={() => setGroup(value)}>{value}</button>)}</div>
     {error
-      ? <EmptyState icon="file" title="工单列表暂时无法载入" description={error} action={<button className="button secondary" type="button" onClick={reload}>重试</button>} />
+      ? <EmptyState tone="error" icon="file" title="工单列表暂时无法载入" description={error} action={<button className="button secondary" type="button" onClick={reload}>重试</button>} />
       : loading
         ? <div className="empty-state" aria-busy="true">正在载入工单…</div>
         : visible.length
           ? <div className="task-grid my-grid">{visible.map(ticket => <TicketCard key={ticket.ticket_id} ticket={ticket} />)}</div>
-          : <EmptyState icon="file" title="这里还没有工单" description={group === "全部" ? "遇到违规内容或任务争议时，可以在这里提交工单并跟进处理进度。" : "这个状态下还没有工单，可以切换其他筛选。"} action={<Link className="button secondary" href="/tickets/new">新建工单<Icon name="arrow" size={16} /></Link>} />}
+          : <EmptyState icon="file" title="这里还没有工单" description={group === "全部" ? "遇到违规内容或求助争议时，可以在这里提交工单并跟进处理进度。" : "这个状态下还没有工单，可以切换其他筛选。"} action={<Link className="button secondary" href="/tickets/new">新建工单<Icon name="arrow" size={16} /></Link>} />}
     <TicketNotice notice={notice} onClose={dismiss} />
   </>;
 }

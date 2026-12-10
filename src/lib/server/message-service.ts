@@ -12,7 +12,7 @@ import type { User } from "../tasks";
 export const CONVERSATION_TYPES = ["task", "ticket", "staff"] as const;
 export type ConversationType = (typeof CONVERSATION_TYPES)[number];
 
-/* 会话编号外观: 与任务编号一致使用前缀加随机段 */
+/* 会话编号外观: 与求助编号一致使用前缀加随机段 */
 const CONVERSATION_ID_PREFIX = "CV-";
 const CONVERSATION_ID_RANDOM_BYTES = 6;
 const MESSAGE_MAX_LENGTH = 1000;
@@ -471,11 +471,11 @@ async function insertConversation(input: {
   }
 }
 
-/* 任务被接单后建立任务会话, 参与人为发布者与接单者; 重复调用只补齐参与人 */
+/* 求助被接单后建立求助会话, 参与人为发布者与接单者; 重复调用只补齐参与人 */
 export async function ensureTaskConversation(taskId: string, publisherId: string, takerId: string, title?: string): Promise<string> {
-  const refId = requireRefId(taskId, "任务编号无效");
-  const publisher = requireRefId(publisherId, "任务会话缺少发布者");
-  const taker = requireRefId(takerId, "任务会话缺少接单者");
+  const refId = requireRefId(taskId, "求助编号无效");
+  const publisher = requireRefId(publisherId, "求助会话缺少发布者");
+  const taker = requireRefId(takerId, "求助会话缺少接单者");
   const existing = await findConversationByRef("task", refId);
   if (existing) {
     await addConversationMembers(existing, [publisher, taker]);
@@ -485,7 +485,7 @@ export async function ensureTaskConversation(taskId: string, publisherId: string
     type: "task",
     refType: "task",
     refId,
-    title: clipTitle(title) ?? ("任务会话 " + refId),
+    title: clipTitle(title) ?? ("求助会话 " + refId),
     createdBy: publisher,
     members: [publisher, taker],
   });

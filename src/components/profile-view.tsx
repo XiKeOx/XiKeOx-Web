@@ -39,24 +39,24 @@ export function ProfileView({ userId }: { userId: string }) {
 
   if (loading) return <><BackLink /><div className="empty-state" aria-busy="true">正在载入个人主页…</div></>;
 
-  if (!profile) return <><BackLink /><EmptyState icon="person" title="没有找到这个账号" description={error || "账号可能已被移除，或链接不完整。"} action={<Link className="button secondary" href="/tasks">返回任务大厅</Link>} /></>;
+  if (!profile) return <><BackLink /><EmptyState tone={error ? "error" : "neutral"} icon="person" title="没有找到这个账号" description={error || "账号可能已被移除，或链接不完整。"} action={<Link className="button secondary" href="/tasks">返回求助大厅</Link>} /></>;
 
   const rating = profile.rating;
   const maxCount = Math.max(1, ...rating.distribution.map(item => item.count));
   const relationHint = profile.relation === "self"
     ? "这是你自己主页上的公开信息。"
     : profile.relation === "participant"
-      ? "你们完成过共同任务。"
+      ? "你们完成过共同求助。"
       : profile.relation === "staff"
         ? "你以处理角色查看该主页。"
-        : "对方还没有与你共同完成的任务，评价仅供参考。";
+        : "对方还没有与你共同完成的求助，评价仅供参考。";
 
   return <>
     <BackLink />
     <div className="profile-head">
       <span className="profile-avatar" aria-hidden="true">{profile.display_name.slice(0, 1)}</span>
       <div className="profile-identity">
-        <p className="eyebrow">CAMPUS HELPER</p>
+
         <h1>{profile.display_name}</h1>
         <div className="profile-tags">
           <span className={`role-chip role-${profile.role}`}>{ROLE_LABELS[profile.role]}</span>
@@ -79,16 +79,16 @@ export function ProfileView({ userId }: { userId: string }) {
 
     <div className="profile-grid">
       <section className="profile-card">
-        <div className="section-heading"><h2>互助记录</h2><span className="section-caption">统计截至当前</span></div>
+        <div className="section-heading"><h2>互助记录</h2></div>
         <div className="profile-stats">
-          <Stat label="发布任务" value={profile.stats.published} />
+          <Stat label="发布求助" value={profile.stats.published} />
           <Stat label="发布完成" value={profile.stats.published_done} hint={"完成率 " + completionRate(profile.stats.published_done, profile.stats.published)} />
-          <Stat label="接取任务" value={profile.stats.taken} />
+          <Stat label="接取求助" value={profile.stats.taken} />
           <Stat label="接取完成" value={profile.stats.taken_done} hint={"完成率 " + completionRate(profile.stats.taken_done, profile.stats.taken)} />
           <Stat label="本人取消" value={profile.stats.cancelled} hint="不含超时下架" />
           <Stat label="超时下架" value={profile.stats.expired} hint="超过期望送达未接单" />
         </div>
-        <p className="profile-note">统计只包含本平台的取送任务，不含工单与其他账号操作。平台不经手资金，费用由双方线下结算。</p>
+        <p className="profile-note">统计只包含本平台的取送求助，不含工单与其他账号操作。平台不经手资金，费用由双方线下结算。</p>
       </section>
 
       <section className="profile-card">
@@ -102,12 +102,12 @@ export function ProfileView({ userId }: { userId: string }) {
             </div>)}
           </div>
           {rating.tags.length > 0 && <div className="profile-tag-cloud" aria-label="高频评价标签">{rating.tags.map(item => <span key={item.tag} className="review-tag">{item.tag}<b>{item.count}</b></span>)}</div>}
-        </> : <p className="profile-note">任务完成后，双方互评的评分会汇总在这里，作为后续互助的信任参考。</p>}
+        </> : <p className="profile-note">求助完成后，双方互评的评分会汇总在这里，作为后续互助的信任参考。</p>}
       </section>
     </div>
 
     <section className="profile-card profile-reviews">
-      <div className="section-heading"><h2>最近评价</h2><span className="section-caption">最多显示 5 条</span></div>
+      <div className="section-heading"><h2>最近评价</h2></div>
       {profile.recent_reviews.length ? <ul className="review-list">{profile.recent_reviews.map(review => <li className="review-item" key={review.review_id}>
         <div className="review-item-head">
           <Link className="review-author" href={"/profile/" + encodeURIComponent(review.reviewer_id)}>{review.reviewer_name}</Link>
@@ -118,7 +118,7 @@ export function ProfileView({ userId }: { userId: string }) {
         </div>
         {review.tags.length > 0 && <div className="review-tags">{review.tags.map(tag => <span key={tag} className="review-tag">{tag}</span>)}</div>}
         {review.comment && <p className="review-comment">{review.comment}</p>}
-      </li>)}</ul> : <p className="profile-note">还没有收到评价。完成一次任务后，对方的评价会出现在这里。</p>}
+      </li>)}</ul> : <p className="profile-note">还没有收到评价。完成一次求助后，对方的评价会出现在这里。</p>}
     </section>
   </>;
 }

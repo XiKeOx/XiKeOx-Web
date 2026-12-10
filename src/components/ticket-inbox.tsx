@@ -119,7 +119,7 @@ export function TicketInboxView() {
   const page = Math.floor(offset / PAGE_SIZE) + 1;
 
   return <>
-    <PageHeading eyebrow="TICKET CENTER" title="工单中心" description="受理举报, 任务争议, 账号申诉与系统反馈。类型可见范围按角色裁剪，未认领工单优先展示。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
+    <PageHeading title="工单中心" description="受理举报, 求助争议, 账号申诉与系统反馈。类型可见范围按角色裁剪，未认领工单优先展示。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
     {(roleError || error) && <div className="admin-error" role="alert"><Icon name="info" size={16} /><span>{roleError || error}</span><button type="button" className="button secondary compact" onClick={reload}>重试</button></div>}
     <div className="admin-panel">
       <div className="admin-toolbar">
@@ -151,7 +151,7 @@ export function TicketInboxView() {
       {loading
         ? <div className="admin-empty" aria-busy="true">正在载入工单队列…</div>
         : items.length === 0
-          ? <div className="admin-empty">该筛选下没有工单。</div>
+          ? <div className={"admin-empty" + (filters.type || filters.status || filters.assignee || filters.keyword ? " empty" : "")}>该筛选下没有工单。</div>
           : <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead><tr><th scope="col">编号</th><th scope="col">类型</th><th scope="col">标题</th><th scope="col">状态</th><th scope="col">优先级</th><th scope="col">提交人</th><th scope="col">处理人</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead>

@@ -19,9 +19,9 @@ import { Icon } from "./icons";
 import { ConfirmButton, RatingStars } from "./ui";
 import { useTasks } from "./task-provider";
 
-/* 任务互评: 已完成任务展示双方评价与信用汇总, 参与方可提交一次评价。
-   只有参与方且任务已完成时才请求接口, 避免公开任务页出现无权访问的错误;
-   任务状态变化后按 updated_at 重新拉取, 提交评价后立即呈现。作者: XiKeOx */
+/* 求助互评: 已完成求助展示双方评价与信用汇总, 参与方可提交一次评价。
+   只有参与方且求助已完成时才请求接口, 避免公开求助页出现无权访问的错误;
+   求助状态变化后按 updated_at 重新拉取, 提交评价后立即呈现。作者: XiKeOx */
 
 type State = { loading: boolean; error: string; data: TaskReviewView | null };
 
@@ -91,7 +91,7 @@ function ReviewForm({ orderId, onSubmitted }: FormProps) {
 
   return <div className="review-form">
     <h3>给这次互助一个评价</h3>
-    <p className="review-form-hint">评分与标签会汇总到对方的主页，用于后续任务的信任参考。评价提交后不可修改。</p>
+    <p className="review-form-hint">评分与标签会汇总到对方的主页，用于后续求助的信任参考。评价提交后不可修改。</p>
     <div className="review-rating-input" role="group" aria-label="选择评分">
       {REVIEW_RATINGS.map(value => <button key={value} type="button" className={value <= rating ? "on" : ""} aria-pressed={value === rating} aria-label={value + " 分 " + ratingLabel(value)} onClick={() => setRating(value)}>
         <svg width={26} height={26} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.9 6.1 21l1.2-6.5L2.5 9.9 9.1 9 12 3z" fill="currentColor" /></svg>
@@ -140,7 +140,7 @@ export function TaskReviews({ task, participant }: { task: Task; participant: bo
 
   useEffect(() => { void load(); }, [load, task.updated_at]);
 
-  /* 对方提交评价不会改变任务状态, 已完成页面停留期间定时与回到前台时重新拉取 */
+  /* 对方提交评价不会改变求助状态, 已完成页面停留期间定时与回到前台时重新拉取 */
   useEffect(() => {
     if (!visible) return;
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 60000);
@@ -163,7 +163,7 @@ export function TaskReviews({ task, participant }: { task: Task; participant: bo
             <SummaryBlock title="发布者" summary={data.summary.publisher} userId={task.publisher_id} />
             <SummaryBlock title="接单者" summary={data.summary.taker} userId={task.taker_id} />
           </div>
-          {data.items.length ? <ul className="review-list">{data.items.map(item => <ReviewItem key={item.review_id} review={item} />)}</ul> : <p className="review-empty">双方还没有提交评价。任务结束后，互相的评价会成为下次互助的信任参考。</p>}
+          {data.items.length ? <ul className="review-list">{data.items.map(item => <ReviewItem key={item.review_id} review={item} />)}</ul> : <p className="review-empty">双方还没有提交评价。求助结束后，互相的评价会成为下次互助的信任参考。</p>}
           {data.can_review && <ReviewForm orderId={task.order_id} onSubmitted={result => setState({ loading: false, error: "", data: {
             ...data,
             items: [...data.items, result.review],

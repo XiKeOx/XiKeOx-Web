@@ -10,7 +10,7 @@ import { Icon } from "./icons";
 import { PageHeading } from "./ui";
 import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-form";
 
-/* 登录入口: 停用账号只进入申诉页, 普通用户与开发者进入任务大厅, 审核员与管理员进入管理端。
+/* 登录入口: 停用账号只进入申诉页, 普通用户与开发者进入求助大厅, 审核员与管理员进入管理端。
    登录前被拦截的站内路径优先回跳, 超出角色范围的路径回落到角色首页。作者: XiKeOx */
 
 const ROLE_HOME: Record<string, string> = { user: "/tasks", developer: "/tasks", reviewer: "/admin", admin: "/admin" };
@@ -51,8 +51,12 @@ export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
   }
 
   return <>
-    <PageHeading eyebrow="SIGN IN" title="登录西科牛" description="用学号与密码登录，发布求助或接下顺路的小忙。" />
-    <div className="form-layout">
+    <div className="login-shortcuts">
+      <Link className="button secondary compact" href="/demo"><Icon name="grid" size={16} />演示模式</Link>
+      <Link className="button secondary compact" href="/developer/login"><Icon name="shield" size={16} />开发者登录</Link>
+    </div>
+    <PageHeading title="登录西科牛" description="用学号与密码登录，发布求助或接下顺路的小忙。" />
+    <div className="form-layout single">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>
           <legend>01 / 账号信息</legend>
@@ -67,25 +71,8 @@ export function LoginForm({ nextPath = "" }: { nextPath?: string }) {
           <p className="form-caption"><button className="text-button" type="button" aria-expanded={showRecovery} aria-controls="login-recovery" onClick={() => setShowRecovery(value => !value)}>忘记密码？</button></p>
           {showRecovery && <p className="form-caption" id="login-recovery" role="status">请联系校内管理员核实身份后重置密码，重置后首次登录需要设置新密码。</p>}
           <p className="form-caption">还没有账号？<Link className="text-button" href="/register">注册账号</Link></p>
-          <p className="form-caption">只想先看看？<Link className="text-button" href="/demo">进入演示模式</Link></p>
-          <p className="form-caption">开发者账号？<Link className="text-button" href="/developer/login">前往开发者登录</Link></p>
-          <p className="form-caption">账号已被停用？停用账号仍可用学号与密码登录，登录后进入申诉页。</p>
         </div>
       </form>
-      <aside className="form-aside">
-        <div className="how-it-works">
-          <Icon name="box" size={28} />
-          <h2>你的校园，<br />顺路就能帮。</h2>
-          <p>登录后可以发布求助、接下顺路的小忙，并在“我的任务”里跟进每一步。</p>
-          <ul><li>学号即登录账号</li><li>密码由本人保管，不向他人透露</li><li>跑腿费线下当面结算，平台不经手资金</li></ul>
-        </div>
-        <div className="safety-note">
-          <Icon name="shield" />
-          <h3>账号被停用后</h3>
-          <p>停用账号仍可登录，但只能提交申诉、查看本人工单与通知，任务大厅与管理端暂不可用。</p>
-          <span>申诉处理期间账号保持停用状态，恢复后原会话立即失效，请重新登录。</span>
-        </div>
-      </aside>
     </div>
   </>;
 }

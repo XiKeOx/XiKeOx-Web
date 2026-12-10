@@ -2,7 +2,7 @@ import { ok, serve } from "@/lib/server/api";
 import { requireAdmin } from "@/lib/server/authz";
 import { adminSoftDelete, readOptionalJsonBody } from "@/lib/server/tasks/admin";
 
-/* 软删除任务: 以强制取消的方式下架, 保留任务记录与审计, 不提供物理删除。作者: XiKeOx */
+/* 软删除求助: 以强制取消的方式下架, 保留求助记录与审计, 不提供物理删除。作者: XiKeOx */
 
 type DeleteBody = { reason?: unknown };
 

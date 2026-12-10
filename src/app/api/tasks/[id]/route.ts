@@ -4,7 +4,7 @@ import { queryTaskById } from "@/lib/server/tasks/query";
 import { resubmitTaskById } from "@/lib/server/tasks/update";
 import type { TaskDraft } from "@/lib/tasks";
 
-/* 任务详情与修改: 详情按可见性返回字段, PATCH 供发布者修改被驳回的任务并重新提交。作者: XiKeOx */
+/* 求助详情与修改: 详情按可见性返回字段, PATCH 供发布者修改被驳回的求助并重新提交。作者: XiKeOx */
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   return serve(async () => {

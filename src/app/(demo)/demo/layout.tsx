@@ -5,7 +5,7 @@ import { DemoShell } from "@/components/demo-shell";
 
 export const metadata: Metadata = {
   title: { default: "演示模式 · 西科牛", template: "%s · 演示 · 西科牛" },
-  description: "西科牛任务流程演示，数据仅保存在当前浏览器。",
+  description: "西科牛求助流程演示，数据仅保存在当前浏览器。",
   robots: { index: false, follow: false },
 };
 
