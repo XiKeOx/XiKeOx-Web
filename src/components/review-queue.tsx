@@ -73,7 +73,7 @@ function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTa
       {task.reviewed_by_name && <div><dt>审核人</dt><dd>{task.reviewed_by_name}</dd></div>}
     </dl>
     <div className="detail-note"><h3>物品说明</h3><p>{task.item_note || "发布者未填写额外说明。"}</p></div>
-    {pendingReview && <div className="admin-reason" style={{ margin: "16px 0 0", maxWidth: "none", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
+    {pendingReview && <div className="admin-reason" style={{ margin: "16px 0 0", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
       <label htmlFor={"review-note-" + task.order_id} className="admin-label">审核意见：通过与驳回都必填，最多200字，发布者可见</label>
       <textarea id={"review-note-" + task.order_id} rows={3} maxLength={200} value={note} disabled={busy} placeholder="写明判定依据，驳回后发布者可见" onChange={event => onNote(task.order_id, event.target.value)} />
       <div className="admin-reason-actions">
@@ -81,7 +81,7 @@ function ReviewCard({ task, note, reason, busy, onNote, onReason, onDecide, onTa
         <ConfirmButton className="button danger compact" disabled={busy || !note.trim()} onConfirm={() => onDecide(task, "reject")} confirmText="确认驳回">驳回求助</ConfirmButton>
       </div>
     </div>}
-    {takedownable && <div className="admin-reason" style={{ margin: "16px 0 0", maxWidth: "none", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
+    {takedownable && <div className="admin-reason" style={{ margin: "16px 0 0", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
       <p className="admin-hint">该求助已上架，如内容违规可直接下架。下架后求助进入已取消，发布者不能重新提交同一求助。</p>
       <label htmlFor={"takedown-reason-" + task.order_id} className="admin-label">下架原因：必填，最多200字，发布者可见</label>
       <textarea id={"takedown-reason-" + task.order_id} rows={3} maxLength={200} value={reason} disabled={busy} placeholder="写明违规依据，例如 虚假信息或诱导线下交易" onChange={event => onReason(task.order_id, event.target.value)} />

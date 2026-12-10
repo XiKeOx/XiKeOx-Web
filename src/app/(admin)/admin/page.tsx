@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
-import { ROLE_LABELS } from "@/lib/roles";
 import { currentUser } from "@/lib/server/auth";
 import { loadAdminOverview } from "@/lib/server/users-service";
 
@@ -41,7 +40,6 @@ export default async function AdminHomePage() {
   return <div className="admin-stack">
     <div className="page-heading">
       <div><h1>管理端工作台</h1></div>
-      <span className={`admin-role-badge role-${user.role}`}>{ROLE_LABELS[user.role]}</span>
     </div>
     <div className="stats-row">{stats.map(stat => <div className="stat-card" key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong><Icon name={stat.icon} size={23} /></div>)}</div>
 

@@ -118,7 +118,7 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
     try {
       const task = await Promise.resolve().then(() => mode === "demo" ? createDemoTask(draft, user) : createApiTask(draft));
       setTasks(previous => [task, ...previous.filter(item => item.order_id !== task.order_id)]);
-      notify(mode === "demo" ? "演示求助已提交，等待审核" : "求助已提交，等待审核通过后进入求助大厅");
+      notify(mode === "demo" ? "演示求助已发布，已自动通过审核" : "求助已提交，等待审核通过后进入求助大厅");
       return task;
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "发布未完成，请重试", "error");
@@ -133,7 +133,7 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
     try {
       const task = await Promise.resolve().then(() => mode === "demo" ? resubmitDemoTask(id, draft, user) : resubmitApiTask(id, draft));
       setTasks(previous => [task, ...previous.filter(item => item.order_id !== id)]);
-      notify(mode === "demo" ? "演示求助已保存，等待审核" : "求助已保存，等待审核");
+      notify(mode === "demo" ? "演示求助已保存，已自动通过审核" : "求助已保存，等待审核");
       return task;
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "重新提交未完成，请重试", "error");

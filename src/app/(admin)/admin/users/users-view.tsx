@@ -125,10 +125,7 @@ export function UsersView({ actor }: { actor: User }) {
   return <div className="admin-stack">
     <div className="page-heading">
       <div><h1>账号管理</h1><p className="muted">管理员可调整普通用户与审核员; 开发者可创建账号并调整管理员。所有写操作写入审计。</p></div>
-      <div className="admin-heading-actions">
-        {isDeveloper && <Link className="button primary" href="/admin/users/new"><Icon name="plus" size={18} />创建账号</Link>}
-        <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
-      </div>
+      {isDeveloper && <div className="admin-heading-actions"><Link className="button primary" href="/admin/users/new"><Icon name="plus" size={18} />创建账号</Link></div>}
     </div>
 
 

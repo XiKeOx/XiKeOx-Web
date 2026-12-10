@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Icon, type IconName } from "./icons";
+import { UNREAD_CHANGED_EVENT } from "@/lib/client/unread-events";
 
 /* 通知红点: 自取服务端聚合的未读总数(系统通知加未读会话), 供应用外壳接入, 不使用原生弹窗。作者: XiKeOx */
 

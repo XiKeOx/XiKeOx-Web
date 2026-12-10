@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ROLE_LABELS, canUseBusiness } from "@/lib/roles";
+import { ROLE_LABELS, canUseBusiness, workspaceLabel } from "@/lib/roles";
 import { PROJECT_AUTHOR } from "@/lib/tasks";
 import { useTasks } from "./task-provider";
 import { Icon } from "./icons";
@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return <div className="app-frame">
     <a className="skip-link" href="#main-content">跳到主要内容</a>
     <aside className="sidebar" ref={sidebarRef}>
-      <Link href={business ? "/tasks" : "/admin"} className="brand" aria-label="西科牛"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>校园互助</small></span></Link>
+      <Link href={business ? "/tasks" : "/admin"} className="brand" aria-label="西科牛"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>{user && user.role !== "user" ? workspaceLabel(user.role) : "校园互助"}</small></span></Link>
       {user && user.status === "active" && <RoleNav user={user} />}
       {user && user.status !== "active" && <>
         <p className="nav-caption">受限访问</p>
@@ -48,10 +48,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <p className="help-content">账号当前处于受限状态，只能提交申诉、查看本人工单与通知。</p>
       </>}
-      <div className="sidebar-bottom">{business && <><button className="nav-item" type="button" aria-expanded={help} aria-controls="help-content" onClick={() => setHelp(!help)}><Icon name="help" />使用说明<Icon name="chevron" size={15} /></button>{help && <div id="help-content" className="help-content">求助审核通过后才进入大厅；送达需上传凭证；费用线下结算。</div>}</>}</div>
+      <div className="sidebar-bottom">{business && <><button className="nav-item" type="button" aria-expanded={help} aria-controls="help-content" onClick={() => setHelp(!help)}><Icon name="help" />使用说明<Icon name="chevron" size={15} className={help ? "open" : ""} /></button><div id="help-content" className="help-content" hidden={!help}>求助审核通过后才进入大厅；送达需上传凭证；费用线下结算。</div></>}</div>
     </aside>
     <div className="main-frame">
-      <header className="topbar"><div className="campus-label"><Icon name="pin" size={17} /><span>{user && user.role !== "user" ? "管理端" : "校内学生互助"}</span></div><div className="topbar-actions">{business && <button type="button" className="icon-button" aria-label="刷新求助" disabled={refreshing || !!pending} onClick={() => void refresh()}><Icon name="refresh" size={18} className={refreshing ? "spinning" : ""} /></button>}<span className="avatar">{user?.display_name.slice(0, 1) || "访"}</span><span className="identity-name">{user?.display_name || "尚未登录"}<small>{user ? roleLabel : "登录后使用求助功能"}</small></span><button type="button" className="icon-button" aria-label="退出登录" title="退出登录" disabled={signingOut} onClick={() => void signOut()}><Icon name="back" size={18} /></button></div></header>
+      <header className="topbar"><div className="campus-label"><Icon name="pin" size={17} /><span>{user ? workspaceLabel(user.role) : "校内学生互助"}</span></div><div className="topbar-actions">{business && <button type="button" className="icon-button" aria-label="刷新求助" disabled={refreshing || !!pending} onClick={() => void refresh()}><Icon name="refresh" size={18} className={refreshing ? "spinning" : ""} /></button>}<span className="avatar">{user?.display_name.slice(0, 1) || "访"}</span><span className="identity-name">{user?.display_name || "尚未登录"}<small>{user ? roleLabel : "登录后使用求助功能"}</small></span><button type="button" className="icon-button" aria-label="退出登录" title="退出登录" disabled={signingOut} onClick={() => void signOut()}><Icon name="back" size={18} /></button></div></header>
       <main id="main-content" tabIndex={-1} className="content-area">
         {authRequired && !loading ? <div className="global-error" role="alert"><Icon name="info" /><h1>请先登录</h1><p>登录状态已失效或尚未登录，登录后即可发布与接取求助。</p><Link className="button primary" href="/login">前往登录</Link></div>
           : error ? <div className="global-error" role="alert"><Icon name="info" /><h1>暂时无法载入求助</h1><p>{error}</p><button className="button primary" type="button" onClick={() => void refresh()} disabled={refreshing}>重新加载</button></div>

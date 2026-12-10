@@ -100,7 +100,6 @@ export function AuditView({ actor }: { actor: User }) {
   return <div className="admin-stack">
     <div className="page-heading">
       <div><h1>审计日志</h1><p className="muted">只读检索管理动作留痕, 记录只追加, 不提供删除入口。共 {total} 条记录。</p></div>
-      <span className={`admin-role-badge role-${actor.role}`}>{ROLE_LABELS[actor.role]}</span>
     </div>
 
     <section className="admin-panel">
