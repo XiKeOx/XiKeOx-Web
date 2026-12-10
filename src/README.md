@@ -90,6 +90,8 @@ pnpm exec tsc --noEmit
 | 审核工作台 | `/admin/review` |
 | 工单中心 | `/admin/tickets` `/admin/tickets/[id]` |
 | 账号管理 | `/admin/users` |
+| 创建账号 | `/admin/users/new` |
+| 重置密码 | `/admin/users/[id]/reset-password` |
 | 求助管理 | `/admin/tasks` |
 | 审计日志 | `/admin/audit` |
 | 分级日志 | `/admin/logs` |
@@ -175,7 +177,7 @@ pnpm exec tsc --noEmit
 | 个人主页 | `GET /api/users/[id]/profile`, `GET /api/admin/staff` |
 | 工单 | `GET/POST /api/tickets`, `GET /api/tickets/[id]`, `messages` `claim` `supplement` `resolve` `transfer` `close` `reopen` `cancel` `copy`, `POST /api/appeals` |
 | 审核 | `GET /api/review/tasks`, `POST /api/review/tasks/[id]/decision`, `takedown` |
-| 账号治理 | `GET /api/admin/users`, `POST /api/dev/users`, `PATCH /api/admin/users/[id]` `/api/dev/users/[id]`, `reset-password`, `revoke-sessions` |
+| 账号治理 | `GET /api/admin/users`, `POST /api/dev/users`, `PATCH /api/admin/users/[id]` `/api/dev/users/[id]`, `reset-password`(可传初始密码), `revoke-sessions` |
 | 求助治理 | `GET /api/admin/tasks`, `POST /api/admin/tasks/[id]/force-cancel`, `DELETE /api/admin/tasks/[id]` |
 | 工单中心 | `GET /api/admin/tickets`, `POST /api/dev/tickets` |
 | 审计 | `GET /api/admin/audit` |

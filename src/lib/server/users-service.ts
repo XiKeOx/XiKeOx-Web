@@ -8,6 +8,7 @@ import { safeNotifyEvent } from "./notify-events";
 import { ROLE_LABELS, type AccountStatus, type Role, isRole, ACCOUNT_STATUSES } from "../roles";
 import type { User } from "../tasks";
 import { TICKET_TYPE_LABELS, type TicketType } from "./ticket-routing";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./config";
 
 /* 账号治理服务: 列表, 创建, 角色与状态调整, 口令重置与强制下线, 以及审计检索。
    权限在服务端按操作者角色逐项判定, 每次写操作与业务变更同事务写入审计。作者: XiKeOx */
@@ -61,6 +62,7 @@ export type CreateUserInput = {
   user_id?: unknown;
   display_name?: unknown;
   role?: unknown;
+  password?: unknown;
 };
 
 export type UpdateUserInput = {
@@ -125,6 +127,15 @@ function generateTemporaryPassword(): string {
 }
 
 /* 事务出口: 检查, 写入, 清除会话与审计在同一事务内提交或回滚 */
+/* 初始密码与重置密码: 未提供时随机生成; 提供时按账号口令长度校验 */
+function resolveAccountPassword(value: unknown, label = "初始密码"): string {
+  if (typeof value !== "string" || !value.trim()) return generateTemporaryPassword();
+  if (value.length < PASSWORD_MIN_LENGTH || value.length > PASSWORD_MAX_LENGTH) {
+    throw new ApiError(400, label + "须为" + PASSWORD_MIN_LENGTH + "到" + PASSWORD_MAX_LENGTH + "位");
+  }
+  return value;
+}
+
 async function runInTransaction<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
   return withClient(async client => {
     await client.query("BEGIN");
@@ -227,7 +238,7 @@ export async function createUserAccount(actor: User, input: CreateUserInput): Pr
   if (!USER_ID_PATTERN.test(userId)) throw new ApiError(400, "学号须为4到32位字母, 数字, 下划线或连字符");
   if (!displayName || displayName.length > MAX_DISPLAY_NAME) throw new ApiError(400, "昵称须为1到20字");
   if (!isRole(role) || !CREATABLE_ROLES.includes(role)) throw new ApiError(400, "账号角色只能是普通用户, 审核员或管理员");
-  const temporaryPassword = generateTemporaryPassword();
+  const temporaryPassword = resolveAccountPassword(input.password);
   const createdAt = new Date(Math.floor(Date.now() / 1000) * 1000);
   const passwordHash = await hashPassword(temporaryPassword, createdAt);
   await runInTransaction(async client => {
@@ -299,9 +310,9 @@ export async function updateUserAccount(actor: User, targetId: string, input: Up
   return updated;
 }
 
-export async function resetUserPassword(actor: User, targetId: string): Promise<TemporaryCredential> {
+export async function resetUserPassword(actor: User, targetId: string, password?: unknown): Promise<TemporaryCredential> {
   requireAdminActor(actor);
-  const temporaryPassword = generateTemporaryPassword();
+  const temporaryPassword = resolveAccountPassword(password, "新密码");
   let passwordHash = "";
   await runInTransaction(async client => {
     const target = await lockAccount(client, targetId);

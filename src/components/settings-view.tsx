@@ -98,7 +98,7 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
           <div className="field">
             <label>已绑定邮箱</label>
             <p className="settings-email">{loading ? "正在读取…" : loadState === "error" ? "暂时无法读取" : currentEmail || "尚未绑定邮箱"}</p>
-            <small>如邮箱已失效，可直接在下方验证新邮箱后替换。</small>
+            <small>如邮箱已失效，可展开下方更换。</small>
           </div>
         </fieldset>
         {loadState === "error" && <div className="field-error" role="alert" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>
@@ -106,8 +106,9 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
           <span>{loadError}</span>
           <button className="button secondary compact" type="button" onClick={() => void loadAccount()}><Icon name="refresh" size={15} />重试</button>
         </div>}
+        <details className="settings-change">
+          <summary>更换邮箱</summary>
         <fieldset disabled={pending || loadState !== "ready"}>
-          <legend>02 / 更换邮箱</legend>
           <div className="field">
             <label htmlFor="settings-email">新邮箱 <span>*</span></label>
             <input id="settings-email" type="email" inputMode="email" autoComplete="email" placeholder="新的邮箱地址" value={email} aria-invalid={!!errors.email} aria-describedby={errors.email ? "error-settings-email" : undefined} onChange={event => { updateEmail(event.target.value); setErrors(previous => ({ ...previous, email: undefined, code: undefined })); setNotice(null); }} />
@@ -133,6 +134,7 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
           <button className="button primary submit-button" type="submit" disabled={pending || loadState !== "ready"}><Icon name="check" size={18} />{pending ? "正在提交…" : "保存新邮箱"}</button>
           <p className="form-caption">需要修改登录密码？<Link className="text-button" href="/password">前往修改密码</Link></p>
         </div>
+        </details>
       </form>
     </div>
     {notice && <div className={`toast ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}><Icon name={notice.kind === "error" ? "info" : "check"} /><span>{notice.message}</span><button type="button" className="icon-button" aria-label="关闭提示" onClick={() => setNotice(null)}><Icon name="close" size={17} /></button></div>}

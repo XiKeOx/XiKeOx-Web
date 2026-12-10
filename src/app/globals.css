@@ -1136,6 +1136,24 @@ h1 {
   font-weight: 400;
   margin-left: 4px;
 }
+.settings-change {
+  border-top: 1px solid #edf0e8;
+  padding-top: 20px;
+}
+.settings-change > summary {
+  cursor: pointer;
+  color: #4d6848;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 14px;
+}
+.settings-change > summary:focus-visible {
+  outline: 2px solid #b9ccb1;
+  outline-offset: 3px;
+}
+.settings-change:not([open]) {
+  padding-top: 14px;
+}
 .field small {
   color: #6f7a70;
   font-size: 11px;

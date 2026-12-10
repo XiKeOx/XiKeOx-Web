@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { AdminApiError, AdminNotice, adminRequest, type AdminNoticeState } from "./admin-shell";
 import { Icon } from "./icons";
 import { ConfirmButton, PageHeading } from "./ui";
@@ -108,6 +108,7 @@ export function ReviewQueueView() {
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<AdminNoticeState>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const notify = useCallback((message: string, kind: "success" | "error" = "success") => setNotice({ message, kind }), []);
   const reload = useCallback(() => setRevision(value => value + 1), []);
 
@@ -174,12 +175,30 @@ export function ReviewQueueView() {
   }
 
   return <>
-    <PageHeading title="求助审核" description="通过后求助进入待接单大厅，驳回需写明理由。全部队列同时展示已上架求助，可直接下架违规内容。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
-    <div className="my-task-tabs" aria-label="审核队列状态筛选">{FILTER_TABS.map(value => <button key={value} type="button" className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>)}</div>
+    <PageHeading title="求助审核" description="先看索引, 再按条展开正文与审核操作。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
+    <div className="my-task-tabs" aria-label="审核队列状态筛选">{FILTER_TABS.map(value => <button key={value} type="button" className={filter === value ? "active" : ""} aria-pressed={filter === value} onClick={() => { setExpanded(null); setFilter(value); }}>{value}</button>)}</div>
     {error ? <div className="admin-error" role="alert"><Icon name="info" size={16} /><span>{error}</span><button type="button" className="button secondary compact" onClick={reload}>重试</button></div>
       : loading ? <div className="admin-empty" aria-busy="true">正在载入审核队列…</div>
       : tasks.length === 0 ? <div className="admin-empty">{filter === "待审核" ? "当前没有待审核求助，队列已清空。" : "该筛选下没有求助记录。"}</div>
-      : <div className="admin-stack">{tasks.map(task => <ReviewCard key={task.order_id} task={task} note={notes[task.order_id] || ""} reason={reasons[task.order_id] || ""} busy={pending === task.order_id} onNote={updateNote} onReason={updateReason} onDecide={(current, decision) => void decide(current, decision)} onTakeDown={(current, reason) => void takeDown(current, reason)} />)}</div>}
+      : <section className="admin-panel"><div className="admin-table-wrap"><table className="admin-table">
+        <thead><tr><th scope="col">求助编号</th><th scope="col">标题</th><th scope="col">类型</th><th scope="col">发布者</th><th scope="col">状态</th><th scope="col">提交时间</th><th scope="col">操作</th></tr></thead>
+        <tbody>{tasks.map(task => {
+          const pendingReview = task.status === "待审核";
+          const open = expanded === task.order_id;
+          return <Fragment key={task.order_id}>
+            <tr>
+              <td><span className="admin-id">{task.order_id}</span></td>
+              <td>{task.title}</td>
+              <td>{task.order_type}</td>
+              <td>{task.publisher_name}{task.publisher_verified ? <span className="admin-sub">已认证</span> : null}</td>
+              <td><span className={"admin-badge " + (STATUS_TONES[task.status] || "muted")}>{task.status}</span></td>
+              <td>{formatDate(task.created_at)}</td>
+              <td><button type="button" className="button compact secondary" aria-expanded={open} onClick={() => setExpanded(open ? null : task.order_id)}>{open ? "收起" : pendingReview ? "审核" : "查看详情"}</button></td>
+            </tr>
+            {open && <tr><td className="admin-expanded-cell" colSpan={7}><ReviewCard task={task} note={notes[task.order_id] || ""} reason={reasons[task.order_id] || ""} busy={pending === task.order_id} onNote={updateNote} onReason={updateReason} onDecide={(current, decision) => void decide(current, decision)} onTakeDown={(current, reason) => void takeDown(current, reason)} /></td></tr>}
+          </Fragment>;
+        })}</tbody>
+      </table></div></section>}
     <AdminNotice notice={notice} onClose={() => setNotice(null)} />
   </>;
 }
