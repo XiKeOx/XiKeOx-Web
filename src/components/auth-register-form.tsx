@@ -9,7 +9,7 @@ import { EmptyState, PageHeading } from "./ui";
 import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-form";
 import { useEmailCode } from "./use-email-code";
 
-/* 注册入口: 自助注册只能得到普通用户身份, 必须完成邮箱验证码校验, 成功后直接进入任务大厅。作者: XiKeOx */
+/* 注册入口: 自助注册只能得到普通用户身份, 必须完成邮箱验证码校验, 成功后直接进入求助大厅。作者: XiKeOx */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -83,7 +83,7 @@ export function RegisterForm({ emailVerificationEnabled = true, registrationEnab
           <AuthFieldGroup>
             <AuthTextField id="register-user-id" label="学号" name="user_id" autoComplete="username" placeholder="例如 20230001" value={userId} onChange={event => { setUserId(event.target.value); setErrors(previous => ({ ...previous, user_id: undefined })); }} error={errors.user_id} hint="4到32位字母、数字、下划线或连字符，注册后不可修改" />
             <AuthTextField id="register-display-name" label="昵称" name="display_name" autoComplete="nickname" placeholder="展示给其他同学的名字" maxLength={DISPLAY_NAME_MAX_LENGTH} value={displayName} onChange={event => { setDisplayName(event.target.value); setErrors(previous => ({ ...previous, display_name: undefined })); }} error={errors.display_name} hint="1到20字，请勿填写联系方式" />
-            {emailVerificationEnabled && <AuthTextField id="register-email" label="邮箱" name="email" type="email" autoComplete="email" inputMode="email" placeholder="用于注册验证与安全通知" value={email} onChange={event => { updateEmail(event.target.value); setErrors(previous => ({ ...previous, email: undefined, code: undefined })); setMessage(""); }} error={errors.email} hint="邮箱只用于验证与账号安全，不在任务中公开" />}
+            {emailVerificationEnabled && <AuthTextField id="register-email" label="邮箱" name="email" type="email" autoComplete="email" inputMode="email" placeholder="用于注册验证与安全通知" value={email} onChange={event => { updateEmail(event.target.value); setErrors(previous => ({ ...previous, email: undefined, code: undefined })); setMessage(""); }} error={errors.email} hint="邮箱只用于验证与账号安全，不在求助中公开" />}
           </AuthFieldGroup>
         </fieldset>
         {emailVerificationEnabled && <fieldset disabled={pending}>

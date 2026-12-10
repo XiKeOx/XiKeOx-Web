@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/server/auth";
 import { AdminTasksView } from "./tasks-view";
 
-export const metadata: Metadata = { title: "任务管理" };
+export const metadata: Metadata = { title: "求助管理" };
 
-/* 任务管理页面入口: 全量任务, 强制取消与软删除, 任务业务由任务模块服务实现。作者: XiKeOx */
+/* 求助管理页面入口: 全量求助, 强制取消与软删除, 求助业务由求助模块服务实现。作者: XiKeOx */
 export default async function AdminTasksPage() {
   const user = await currentUser();
   if (!user) redirect("/login");

@@ -18,8 +18,8 @@ export const SCOPE_LABELS: Record<LogScope, string> = {
 
 export const SCOPE_HINTS: Record<LogScope, string> = {
   system: "运行环境, 进程, 数据库, 未捕获异常",
-  admin: "账号启停, 角色调整, 口令重置, 任务治理",
-  review: "任务审核, 举报认定, 违规下架",
+  admin: "账号启停, 角色调整, 口令重置, 求助治理",
+  review: "求助审核, 举报认定, 违规下架",
   business: "发布, 接单, 进度, 确认, 取消",
   user: "注册, 登录, 登出, 改密, 工单, 私信",
 };

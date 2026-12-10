@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { PROJECT_AUTHOR } from "@/lib/tasks";
 
-/* 认证与申诉页面的公共外框: 不含任务导航, 登录与注册页未登录也可访问。作者: XiKeOx */
+/* 认证与申诉页面的公共外框: 不含求助导航, 登录与注册页未登录也可访问。作者: XiKeOx */
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return <div className="app-frame" style={{ display: "flex", flexDirection: "column" }}>

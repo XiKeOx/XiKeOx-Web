@@ -12,7 +12,7 @@ import type { ConversationMessage, ConversationSummary } from "@/lib/server/mess
 type Notice = { kind: "success" | "error"; message: string };
 
 const TYPE_LABELS: Record<ConversationSummary["type"], string> = {
-  task: "任务会话",
+  task: "求助会话",
   ticket: "工单会话",
   staff: "员工会话",
 };
@@ -79,7 +79,7 @@ const styles = `
 @media(max-width:720px){.xm-card{padding:14px}.xm-list{max-height:none}.xv-item{padding:14px}}
 `;
 
-/* 会话列表: 本人参与的任务, 工单与员工会话, 未读数来自服务端聚合 */
+/* 会话列表: 本人参与的求助, 工单与员工会话, 未读数来自服务端聚合 */
 /* 员工会话发起: 仅审核员, 管理员与开发者可见, 只能联系普通用户, 服务端会再次校验 */
 function StaffComposer({ onCreated }: { onCreated: (id: string) => void }) {
   const [userId, setUserId] = useState("");
@@ -154,7 +154,7 @@ export function ConversationInbox() {
       <div>
 
         <h1>会话</h1>
-        <p className="muted">任务被接单或工单受理后，会在这里出现与参与人的会话；用户之间不能主动发起私信。</p>
+        <p className="muted">求助被接单或工单受理后，会在这里出现与参与人的会话；用户之间不能主动发起私信。</p>
       </div>
       <button className="button secondary compact" type="button" disabled={loading} onClick={() => void load()}>
         <Icon name="refresh" size={16} className={loading ? "spinning" : ""} />刷新
@@ -186,7 +186,7 @@ export function ConversationInbox() {
     </ul> : <EmptyState
       icon="send"
       title="还没有会话"
-      description="任务被接单后会建立任务会话，工单受理后会建立工单会话；员工也可能就账号处置与你联系。"
+      description="求助被接单后会建立求助会话，工单受理后会建立工单会话；员工也可能就账号处置与你联系。"
     />}
   </div>;
 }

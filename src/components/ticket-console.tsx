@@ -26,7 +26,7 @@ const STATUS_TONES: Record<string, string> = {
 
 type StaffOption = { user_id: string; display_name: string; role: string };
 
-/* 关联任务卡片: 处理端可见完整任务字段与送达凭证, 并可依据举报或争议下架任务 */
+/* 关联求助卡片: 处理端可见完整求助字段与送达凭证, 并可依据举报或争议下架求助 */
 function TargetTaskPanel({ ticket, busy, onTakeDown }: {
   ticket: TicketDetail;
   busy: boolean;
@@ -38,7 +38,7 @@ function TargetTaskPanel({ ticket, busy, onTakeDown }: {
   const takedownable = !!task && ["待接单", "已接单", "进行中"].includes(task.status);
   return <section className="admin-panel">
     <div className="admin-panel-head">
-      <div><h2>关联任务</h2></div>
+      <div><h2>关联求助</h2></div>
       <div className="admin-actions">
         <span className="admin-badge muted">{ticket.target_id}</span>
         {task && <span className="admin-badge ok">{task.status}</span>}
@@ -53,7 +53,7 @@ function TargetTaskPanel({ ticket, busy, onTakeDown }: {
       <dl className="detail-meta">
         <div><dt>发布者</dt><dd>{task.publisher_name}</dd></div>
         <div><dt>接单者</dt><dd>{task.taker_name || "尚未接单"}</dd></div>
-        <div><dt>任务类型</dt><dd>{task.order_type}</dd></div>
+        <div><dt>求助类型</dt><dd>{task.order_type}</dd></div>
         <div><dt>跑腿费</dt><dd>{money(task.fee)} 元</dd></div>
         <div><dt>期望送达</dt><dd>{formatDate(task.expect_time)}</dd></div>
         <div><dt>发布时间</dt><dd>{formatDate(task.created_at)}</dd></div>
@@ -64,16 +64,16 @@ function TargetTaskPanel({ ticket, busy, onTakeDown }: {
         <h3>送达凭证</h3>
         {isSafeImageUrl(task.proof_url) ? <Image src={task.proof_url} alt="接单者提交的送达位置凭证" width={900} height={600} unoptimized className="proof-image" /> : <p className="field-error">凭证地址不可用。</p>}
       </div>}
-      <TaskTimelineList events={ticket.target_events ?? []} defaultOpen={false} label="任务处理记录" />
+      <TaskTimelineList events={ticket.target_events ?? []} defaultOpen={false} label="求助处理记录" />
       {takedownable && <div className="admin-reason" style={{ margin: "16px 0 0", maxWidth: "none", borderTop: "1px solid #edf0e8", paddingTop: 16 }}>
-        <p className="admin-hint">认定举报或争议成立时可直接下架该任务。下架后任务进入已取消，发布者不能重新提交同一任务。</p>
+        <p className="admin-hint">认定举报或争议成立时可直接下架该求助。下架后求助进入已取消，发布者不能重新提交同一求助。</p>
         <label htmlFor="takedown-reason" className="admin-hint">下架原因：必填，最多200字，发布者可见</label>
         <textarea id="takedown-reason" rows={3} maxLength={200} value={reason} disabled={busy} placeholder="写明违规依据，作为下架原因记录并写入审计" onChange={event => setReason(event.target.value)} />
         <div className="admin-reason-actions">
-          <ConfirmButton className="button danger compact" disabled={busy || !reason.trim()} onConfirm={() => void onTakeDown(task.order_id, reason).then(done => { if (done) setReason(""); })} confirmText="确认下架任务">下架任务</ConfirmButton>
+          <ConfirmButton className="button danger compact" disabled={busy || !reason.trim()} onConfirm={() => void onTakeDown(task.order_id, reason).then(done => { if (done) setReason(""); })} confirmText="确认下架求助">下架求助</ConfirmButton>
         </div>
       </div>}
-    </> : <p className="admin-hint">关联任务不可用，可能已被删除或当前账号无审核权限。</p>}
+    </> : <p className="admin-hint">关联求助不可用，可能已被删除或当前账号无审核权限。</p>}
   </section>;
 }
 
@@ -189,7 +189,7 @@ export function TicketConsoleView({ id }: { id: string }) {
     await act("transfer", { assignee_id: assignee, note: transferNote.trim() || undefined }, "工单已转派");
   }
 
-  /* 依据工单下架关联任务: 与审核工作台共用下架接口, 状态进入已取消 */
+  /* 依据工单下架关联求助: 与审核工作台共用下架接口, 状态进入已取消 */
   async function takeDownLinkedTask(taskId: string, rawReason: string) {
     if (pending) return false;
     const reason = rawReason.trim();
@@ -198,7 +198,7 @@ export function TicketConsoleView({ id }: { id: string }) {
     setPending("takedown");
     try {
       await adminRequest<unknown>("/api/review/tasks/" + encodeURIComponent(taskId) + "/takedown", { method: "POST", body: JSON.stringify({ reason }) });
-      notify("关联任务已下架，状态变为已取消");
+      notify("关联求助已下架，状态变为已取消");
       setRevision(value => value + 1);
       return true;
     } catch (failure) {

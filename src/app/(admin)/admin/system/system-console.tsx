@@ -35,7 +35,7 @@ type HealthData = {
 const TABLE_LABELS: Record<string, string> = {
   users: "账号",
   sessions: "登录会话",
-  tasks: "跑腿任务",
+  tasks: "跑腿求助",
   tickets: "工单",
   audit_logs: "业务审计",
   settings: "系统设置",

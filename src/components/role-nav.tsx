@@ -40,9 +40,9 @@ export function RoleNav({ user }: { user: User }) {
     groups.push({
       caption: "校园互助",
       items: [
-        { href: "/tasks", label: "任务大厅", icon: "grid" },
-        { href: "/tasks/new", label: "发布任务", icon: "plus" },
-        { href: "/my-tasks", label: "我的任务", icon: "bag" },
+        { href: "/tasks", label: "求助大厅", icon: "grid" },
+        { href: "/tasks/new", label: "发布求助", icon: "plus" },
+        { href: "/my-tasks", label: "我的求助", icon: "bag" },
         { href: "/tickets", label: "我的工单", icon: "file" },
         { href: "/profile/" + encodeURIComponent(user.user_id), label: "我的主页", icon: "person" },
       ],
@@ -64,7 +64,7 @@ export function RoleNav({ user }: { user: User }) {
       caption: "管理",
       items: [
         { href: "/admin/users", label: "账号管理", icon: "person" },
-        { href: "/admin/tasks", label: "任务管理", icon: "box" },
+        { href: "/admin/tasks", label: "求助管理", icon: "box" },
         { href: "/admin/audit", label: "审计日志", icon: "shield" },
       ],
     });

@@ -20,9 +20,9 @@ const ACTION_LABELS: Record<string, string> = {
   "account.revoke_sessions": "强制下线",
   "account.email_change": "修改邮箱",
   "account.developer_login": "开发者登录",
-  "task.review.create": "提交任务互评",
-  "task.force-cancel": "强制取消任务",
-  "task.delete": "软删除任务",
+  "task.review.create": "提交求助互评",
+  "task.force-cancel": "强制取消求助",
+  "task.delete": "软删除求助",
 };
 
 function describeError(error: unknown): string {

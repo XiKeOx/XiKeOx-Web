@@ -10,12 +10,12 @@ import { DEMO_USERS } from "@/lib/client/demo";
 import { ROLE_LABELS } from "@/lib/roles";
 import { PROJECT_AUTHOR } from "@/lib/tasks";
 
-/* 演示区外框: 只承载任务大厅, 发布, 我的任务与详情, 与正式站点的导航和数据完全隔离。作者: XiKeOx */
+/* 演示区外框: 只承载求助大厅, 发布, 我的求助与详情, 与正式站点的导航和数据完全隔离。作者: XiKeOx */
 
 const links: { href: string; label: string; icon: IconName }[] = [
-  { href: "/demo", label: "任务大厅", icon: "grid" },
-  { href: "/demo/tasks/new", label: "发布任务", icon: "plus" },
-  { href: "/demo/my-tasks", label: "我的任务", icon: "bag" },
+  { href: "/demo", label: "求助大厅", icon: "grid" },
+  { href: "/demo/tasks/new", label: "发布求助", icon: "plus" },
+  { href: "/demo/my-tasks", label: "我的求助", icon: "bag" },
 ];
 
 export function DemoShell({ children }: { children: ReactNode }) {
@@ -24,7 +24,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
   const active = (href: string) => href === "/demo" ? pathname === "/demo" || /^\/demo\/tasks\/(?!new)[^/]+$/.test(pathname) : pathname === href || pathname.startsWith(href + "/");
   return <div className="app-frame">
     <aside className="sidebar">
-      <Link href="/demo" className="brand" aria-label="西科牛演示，回到任务大厅"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>演示模式</small></span></Link>
+      <Link href="/demo" className="brand" aria-label="西科牛演示，回到求助大厅"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>演示模式</small></span></Link>
       <p className="nav-caption">演示流程</p>
       <nav aria-label="演示导航">{links.map(item => <Link key={item.href} href={item.href} className={"nav-item " + (active(item.href) ? "selected" : "")} aria-current={active(item.href) ? "page" : undefined}><Icon name={item.icon} />{item.label}{active(item.href) && <span className="nav-dot" />}</Link>)}</nav>
     </aside>
@@ -39,7 +39,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
       <main id="main-content" tabIndex={-1} className="content-area">
         <div className="demo-banner" role="note">
           <Icon name="info" size={16} />
-          <p>任务与身份均为示例，数据只保存在此浏览器，不会写入平台。</p>
+          <p>求助与身份均为示例，数据只保存在此浏览器，不会写入平台。</p>
           <div className="demo-banner-actions">
             <Link href="/login" className="demo-banner-exit"><Icon name="back" size={15} />返回正式入口</Link>
             <ConfirmButton className="demo-banner-reset" disabled={!!pending} onConfirm={reset} confirmText="确认清除演示记录">重置演示数据</ConfirmButton>

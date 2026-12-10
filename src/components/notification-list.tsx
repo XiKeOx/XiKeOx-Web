@@ -89,7 +89,7 @@ const styles = `
 `;
 
 export default function NotificationList() {
-  /* 角色来自任务上下文, 与管理端外壳共用同一份登录态 */
+  /* 角色来自求助上下文, 与管理端外壳共用同一份登录态 */
   const { user } = useTasks();
   const role = user?.role ?? null;
   const [filter, setFilter] = useState<Filter>("all");
@@ -170,7 +170,7 @@ export default function NotificationList() {
       <div>
 
         <h1>通知中心</h1>
-        <p className="muted">工单、任务与账号变更在这里汇总。</p>
+        <p className="muted">工单、求助与账号变更在这里汇总。</p>
       </div>
       <button className="button secondary" type="button" disabled={pending || unread === 0} onClick={() => void markAll()}>
         <Icon name="check" size={17} />全部标为已读
@@ -224,7 +224,7 @@ export default function NotificationList() {
     </ul> : <EmptyState
       icon="info"
       title={filter === "unread" ? "没有未读通知" : "暂时没有通知"}
-      description={filter === "unread" ? "所有通知都已读，新的工单流转与任务状态变化会在这里出现。" : "工单受理、任务审核与账号变更产生结果后，系统会在这里通知你。"}
+      description={filter === "unread" ? "所有通知都已读，新的工单流转与求助状态变化会在这里出现。" : "工单受理、求助审核与账号变更产生结果后，系统会在这里通知你。"}
       action={filter === "unread" ? <button className="button secondary" type="button" onClick={() => setFilter("all")}>查看全部通知</button> : undefined}
     />}
     {notice && <div className={`toast ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>

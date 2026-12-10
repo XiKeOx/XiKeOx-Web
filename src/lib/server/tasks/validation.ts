@@ -1,14 +1,14 @@
 import { ApiError } from "../api";
 import { TASK_STATUSES, type TaskDraft, type TaskStatus, type TaskType } from "../../tasks";
 
-/* 任务入口公共参数校验: 查询, 接单, 发布, 修改与管理端筛选共用。作者: XiKeOx */
+/* 求助入口公共参数校验: 查询, 接单, 发布, 修改与管理端筛选共用。作者: XiKeOx */
 
 export const TASK_ID_MAX_LENGTH = 64;
 const TASK_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-/* 任务编号来自 order_id 生成规则,只允许字母数字、下划线和连字符。
+/* 求助编号来自 order_id 生成规则,只允许字母数字、下划线和连字符。
    数据库仍使用参数化查询,这一层用于把明显非法输入挡在业务层之前。 */
-export function validateTaskId(raw: string, label = "任务编号"): string {
+export function validateTaskId(raw: string, label = "求助编号"): string {
   const id = typeof raw === "string" ? raw.trim() : "";
   if (!id || id.length > TASK_ID_MAX_LENGTH || !TASK_ID_PATTERN.test(id)) {
     throw new ApiError(400, `${label}格式不正确`);
@@ -33,14 +33,14 @@ function readText(source: Record<string, unknown>, key: string, label: string): 
 /* 发布与修改共用的载荷校验: 先把字段收窄成 TaskDraft, 再交给 validateDraft 做业务校验,
    避免非字符串字段在 trim 处抛出未捕获异常而变成 500 */
 export function parseTaskDraft(raw: unknown): TaskDraft {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new ApiError(400, "请求体缺少任务字段");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new ApiError(400, "请求体缺少求助字段");
   const body = raw as Record<string, unknown>;
   const fee = body.fee;
   const itemNote = body.item_note;
   if (itemNote !== undefined && itemNote !== null && typeof itemNote !== "string") throw new ApiError(400, "物品说明格式不正确");
   return {
-    title: readText(body, "title", "任务标题"),
-    order_type: readText(body, "order_type", "任务类型") as TaskType,
+    title: readText(body, "title", "求助标题"),
+    order_type: readText(body, "order_type", "求助类型") as TaskType,
     pickup_location: readText(body, "pickup_location", "取件地点"),
     delivery_location: readText(body, "delivery_location", "送达地点"),
     expect_time: readText(body, "expect_time", "期望送达时间"),
@@ -54,7 +54,7 @@ export function parseTaskDraft(raw: unknown): TaskDraft {
 export function parseStatusFilter(raw: string | null): TaskStatus | null {
   const value = (raw || "").trim();
   if (!value) return null;
-  if (!TASK_STATUSES.includes(value as TaskStatus)) throw new ApiError(400, "status 不是有效的任务状态");
+  if (!TASK_STATUSES.includes(value as TaskStatus)) throw new ApiError(400, "status 不是有效的求助状态");
   return value as TaskStatus;
 }
 

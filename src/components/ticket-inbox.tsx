@@ -119,7 +119,7 @@ export function TicketInboxView() {
   const page = Math.floor(offset / PAGE_SIZE) + 1;
 
   return <>
-    <PageHeading title="工单中心" description="受理举报, 任务争议, 账号申诉与系统反馈。类型可见范围按角色裁剪，未认领工单优先展示。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
+    <PageHeading title="工单中心" description="受理举报, 求助争议, 账号申诉与系统反馈。类型可见范围按角色裁剪，未认领工单优先展示。" action={<button className="button secondary" type="button" disabled={loading} onClick={reload}><Icon name="refresh" size={17} />刷新队列</button>} />
     {(roleError || error) && <div className="admin-error" role="alert"><Icon name="info" size={16} /><span>{roleError || error}</span><button type="button" className="button secondary compact" onClick={reload}>重试</button></div>}
     <div className="admin-panel">
       <div className="admin-toolbar">

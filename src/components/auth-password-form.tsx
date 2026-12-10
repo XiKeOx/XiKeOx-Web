@@ -46,7 +46,7 @@ export function PasswordForm({ displayName, forced, nextPath }: { displayName: s
   }
 
   return <>
-    <PageHeading title={forced ? "首次登录，请修改密码" : "修改密码"} description={forced ? "当前密码由管理员或部署方临时签发，修改后才能使用任务功能。" : "修改成功后，其他设备上的登录会话将立即失效。"} />
+    <PageHeading title={forced ? "首次登录，请修改密码" : "修改密码"} description={forced ? "当前密码由管理员或部署方临时签发，修改后才能使用求助功能。" : "修改成功后，其他设备上的登录会话将立即失效。"} />
     <div className="form-layout single">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>

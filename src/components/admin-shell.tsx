@@ -7,6 +7,7 @@ import { ROLE_LABELS } from "@/lib/roles";
 import { PROJECT_AUTHOR, type User } from "@/lib/tasks";
 import { Icon } from "./icons";
 import { RoleNav } from "./role-nav";
+import { useSidebarScroll } from "./use-sidebar-scroll";
 
 /* 管理端骨架: 顶部身份栏, 按角色裁剪的导航与页面底部作者信息。
    导航只是体验层, 页面与接口仍各自在服务端判定权限。作者: XiKeOx */
@@ -53,6 +54,7 @@ export function AdminNotice({ notice, onClose }: { notice: AdminNoticeState; onC
 }
 
 export function AdminShell({ user, children }: { user: User; children: ReactNode }) {
+  const sidebarRef = useSidebarScroll(user.user_id);
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -69,7 +71,7 @@ export function AdminShell({ user, children }: { user: User; children: ReactNode
 
   return <div className="app-frame admin-frame">
     <a className="skip-link" href="#main-content">跳到主要内容</a>
-    <aside className="sidebar">
+    <aside className="sidebar" ref={sidebarRef}>
       <Link href="/admin" className="brand" aria-label="西科牛，回到管理端工作台"><span className="brand-symbol"><Icon name="shield" size={26} /></span><span>西科牛<small>管理端 · 校内互助治理</small></span></Link>
       <RoleNav user={user} />
     </aside>

@@ -14,7 +14,7 @@ export async function claimTaskById(id: string, user: User): Promise<Task> {
   if (!canUseBusiness(user.role)) throw new ApiError(403, "仅普通用户与开发者可以接单");
 
   const claimed = await claimTaskInService(taskId, user);
-  /* 后置条件: 接单成功后任务必须归当前用户且进入已接单。
+  /* 后置条件: 接单成功后求助必须归当前用户且进入已接单。
      若服务层原子更新漏掉状态字段, 这里会拦住错误结果而不是把它返回给前端。 */
   if (claimed.taker_id !== user.user_id || claimed.status !== "已接单") {
     throw new ApiError(409, "接单结果未落库，请刷新后重试");

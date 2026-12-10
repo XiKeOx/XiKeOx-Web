@@ -90,7 +90,7 @@ export function SettingsView({ emailVerificationEnabled = true }: { emailVerific
   }
 
   return <>
-    <PageHeading title="个人设置" description="管理账号绑定的邮箱。邮箱用于注册验证与安全通知，不会在任务中公开。" />
+    <PageHeading title="个人设置" description="管理账号绑定的邮箱。邮箱用于注册验证与安全通知，不会在求助中公开。" />
     <div className="form-layout single">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending || loading}>

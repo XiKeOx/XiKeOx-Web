@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/tasks";
 import { Icon } from "./icons";
 import { useTasks } from "./task-provider";
 
-/* 任务时间线: 展示每次状态迁移的时间, 操作者与结果, 供参与方核对处理过程。
+/* 求助时间线: 展示每次状态迁移的时间, 操作者与结果, 供参与方核对处理过程。
    事件由服务端在状态变更的同一事务内写入, 页面只读。作者: XiKeOx */
 
 type TaskEventAction = "create" | "update" | "review.approve" | "review.reject" | "review.takedown" | "claim" | "start" | "deliver" | "confirm" | "cancel" | "expire";
@@ -23,8 +23,8 @@ export type TaskEvent = {
 };
 
 const ACTION_LABELS: Record<TaskEventAction, string> = {
-  create: "发布任务",
-  update: "修改任务内容",
+  create: "发布求助",
+  update: "修改求助内容",
   "review.approve": "审核通过",
   "review.reject": "审核驳回",
   "review.takedown": "违规下架",
@@ -32,7 +32,7 @@ const ACTION_LABELS: Record<TaskEventAction, string> = {
   start: "开始配送",
   deliver: "提交送达凭证",
   confirm: "发布者确认完成",
-  cancel: "取消任务",
+  cancel: "取消求助",
   expire: "超时自动下架",
 };
 
@@ -46,7 +46,7 @@ function detailNote(event: TaskEvent): string {
   return "";
 }
 
-/* 时间线列表: 任务详情直接读取, 工单内部使用服务端已下发的记录 */
+/* 时间线列表: 求助详情直接读取, 工单内部使用服务端已下发的记录 */
 export function TaskTimelineList({ events, defaultOpen = true, label = "处理记录" }: { events: TaskEvent[]; defaultOpen?: boolean; label?: string }) {
   if (!events.length) return <p className="timeline-empty">暂无处理记录。</p>;
   return <details className="timeline" open={defaultOpen}>

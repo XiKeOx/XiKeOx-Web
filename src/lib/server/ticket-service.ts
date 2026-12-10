@@ -71,7 +71,7 @@ export type TicketRecord = {
   requester_name: string;
   target_type: TicketTargetType | null;
   target_id: string | null;
-  /* 关联对象展示名: 任务标题或账号昵称, 便于列表与详情直接渲染 */
+  /* 关联对象展示名: 求助标题或账号昵称, 便于列表与详情直接渲染 */
   target_title: string | null;
   status: TicketStatus;
   priority: TicketPriority;
@@ -130,9 +130,9 @@ export type TicketPermissions = {
 export type TicketDetail = TicketRecord & {
   messages: TicketMessage[];
   events: TicketEvent[];
-  /* 关联任务的完整字段: 仅处理角色可见, 供下架与争议裁定使用 */
+  /* 关联求助的完整字段: 仅处理角色可见, 供下架与争议裁定使用 */
   target_task: Task | null;
-  /* 关联任务的处理记录: 与 target_task 同一可见范围 */
+  /* 关联求助的处理记录: 与 target_task 同一可见范围 */
   target_events: TaskEvent[];
   reopen_count: number;
   permissions: TicketPermissions;
@@ -487,14 +487,14 @@ function buildPermissions(actor: User, ticket: TicketRecord, reopenCount: number
   };
 }
 
-/* 关联任务读取: 处理角色需要物品说明, 送达凭证与取消原因, 统一走任务审核视图 */
+/* 关联求助读取: 处理角色需要物品说明, 送达凭证与取消原因, 统一走求助审核视图 */
 async function loadTargetTask(record: TicketRecord, actor: User): Promise<Task | null> {
   if (record.target_type !== "task" || !record.target_id) return null;
   if (!canViewInternalMessage(actor, record)) return null;
   try {
     return await getTaskForModeration(record.target_id, actor);
   } catch {
-    /* 任务行已移除或账号不再具备审核权限时返回空, 不阻断工单详情 */
+    /* 求助行已移除或账号不再具备审核权限时返回空, 不阻断工单详情 */
     return null;
   }
 }
@@ -649,7 +649,7 @@ function assertRequesterCanCreate(type: TicketType, requester: AccountRow): void
   if (requester.status !== "active") throw new ApiError(403, "账号已停用, 仅可提交申诉与查看本人信息");
 }
 
-/* 关联对象存在性与业务约束: 不能举报本人, 争议仅限任务参与方 */
+/* 关联对象存在性与业务约束: 不能举报本人, 争议仅限求助参与方 */
 async function assertTargetReachable(
   client: PoolClient,
   type: TicketType,
@@ -661,9 +661,9 @@ async function assertTargetReachable(
   if (targetType === "task") {
     const result = await client.query("SELECT publisher_id, taker_id FROM tasks WHERE order_id = $1", [targetId]);
     const row = result.rows[0] as { publisher_id: string; taker_id: string | null } | undefined;
-    if (!row) throw new ApiError(404, "关联任务不存在");
+    if (!row) throw new ApiError(404, "关联求助不存在");
     if (type === "dispute" && row.publisher_id !== requesterId && row.taker_id !== requesterId) {
-      throw new ApiError(403, "只有任务参与方可以发起争议");
+      throw new ApiError(403, "只有求助参与方可以发起争议");
     }
   }
   if (targetType === "user") {

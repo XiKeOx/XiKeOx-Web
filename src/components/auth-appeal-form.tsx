@@ -47,15 +47,15 @@ export function AppealForm({ displayName, restricted }: { displayName: string; r
       <div className="empty-state">
         <span className="empty-icon"><Icon name="check" size={30} /></span>
         <h2>当前账号状态正常</h2>
-        <p>无需提交申诉，可直接使用任务功能。</p>
-        <Link className="button primary" href="/tasks">返回任务大厅</Link>
+        <p>无需提交申诉，可直接使用求助功能。</p>
+        <Link className="button primary" href="/tasks">返回求助大厅</Link>
       </div>
     </>;
   }
 
   return <>
     <PageHeading title="账号申诉" description="说明账号被停用的情况，提交后由管理员与开发者核实处理。" />
-    <div className="notice-strip" role="alert"><Icon name="shield" size={18} /><span>当前账号已停用，登录后仅可提交申诉、查看本人工单与通知，任务大厅、发布与接单暂不可用。申诉处理期间账号保持停用状态。</span></div>
+    <div className="notice-strip" role="alert"><Icon name="shield" size={18} /><span>当前账号已停用，登录后仅可提交申诉、查看本人工单与通知，求助大厅、发布与接单暂不可用。申诉处理期间账号保持停用状态。</span></div>
     <div className="form-layout single">
       <form className="form-card" onSubmit={submit} noValidate>
         <fieldset disabled={pending}>

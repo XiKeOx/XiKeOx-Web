@@ -5,14 +5,14 @@ import { ApiError } from "./api";
 import type { Role } from "../roles";
 import type { User } from "../tasks";
 
-/* 工单类型: 举报, 账号申诉, 任务争议, 认证申请, 系统反馈 */
+/* 工单类型: 举报, 账号申诉, 求助争议, 认证申请, 系统反馈 */
 export const TICKET_TYPES = ["report", "appeal", "dispute", "verify", "feedback"] as const;
 export type TicketType = (typeof TICKET_TYPES)[number];
 
 export const TICKET_TYPE_LABELS: Record<TicketType, string> = {
   report: "举报",
   appeal: "账号申诉",
-  dispute: "任务争议",
+  dispute: "求助争议",
   verify: "认证申请",
   feedback: "系统反馈",
 };

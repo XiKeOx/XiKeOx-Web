@@ -9,11 +9,13 @@ import { useTasks } from "./task-provider";
 import { Icon } from "./icons";
 import NotificationBadge from "./notification-badge";
 import { RoleNav } from "./role-nav";
+import { useSidebarScroll } from "./use-sidebar-scroll";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, error, authRequired, refreshing, pending, toast, dismissToast, refresh } = useTasks();
+  const sidebarRef = useSidebarScroll(user?.user_id || "anonymous");
   const [help, setHelp] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const business = !!user && user.status === "active" && canUseBusiness(user.role);
@@ -34,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
   return <div className="app-frame">
     <a className="skip-link" href="#main-content">跳到主要内容</a>
-    <aside className="sidebar">
+    <aside className="sidebar" ref={sidebarRef}>
       <Link href={business ? "/tasks" : "/admin"} className="brand" aria-label="西科牛"><span className="brand-symbol"><Icon name="box" size={26} /></span><span>西科牛<small>校园互助</small></span></Link>
       {user && user.status === "active" && <RoleNav user={user} />}
       {user && user.status !== "active" && <>
@@ -46,14 +48,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <p className="help-content">账号当前处于受限状态，只能提交申诉、查看本人工单与通知。</p>
       </>}
-      <div className="sidebar-bottom">{business && <><button className="nav-item" type="button" aria-expanded={help} aria-controls="help-content" onClick={() => setHelp(!help)}><Icon name="help" />使用说明<Icon name="chevron" size={15} /></button>{help && <div id="help-content" className="help-content">任务审核通过后才进入大厅；送达需上传凭证；费用线下结算。</div>}</>}</div>
+      <div className="sidebar-bottom">{business && <><button className="nav-item" type="button" aria-expanded={help} aria-controls="help-content" onClick={() => setHelp(!help)}><Icon name="help" />使用说明<Icon name="chevron" size={15} /></button>{help && <div id="help-content" className="help-content">求助审核通过后才进入大厅；送达需上传凭证；费用线下结算。</div>}</>}</div>
     </aside>
     <div className="main-frame">
-      <header className="topbar"><div className="campus-label"><Icon name="pin" size={17} /><span>{user && user.role !== "user" ? "管理端" : "校内学生互助"}</span></div><div className="topbar-actions">{business && <button type="button" className="icon-button" aria-label="刷新任务" disabled={refreshing || !!pending} onClick={() => void refresh()}><Icon name="refresh" size={18} className={refreshing ? "spinning" : ""} /></button>}<span className="avatar">{user?.display_name.slice(0, 1) || "访"}</span><span className="identity-name">{user?.display_name || "尚未登录"}<small>{user ? roleLabel : "登录后使用任务功能"}</small></span><button type="button" className="icon-button" aria-label="退出登录" title="退出登录" disabled={signingOut} onClick={() => void signOut()}><Icon name="back" size={18} /></button></div></header>
+      <header className="topbar"><div className="campus-label"><Icon name="pin" size={17} /><span>{user && user.role !== "user" ? "管理端" : "校内学生互助"}</span></div><div className="topbar-actions">{business && <button type="button" className="icon-button" aria-label="刷新求助" disabled={refreshing || !!pending} onClick={() => void refresh()}><Icon name="refresh" size={18} className={refreshing ? "spinning" : ""} /></button>}<span className="avatar">{user?.display_name.slice(0, 1) || "访"}</span><span className="identity-name">{user?.display_name || "尚未登录"}<small>{user ? roleLabel : "登录后使用求助功能"}</small></span><button type="button" className="icon-button" aria-label="退出登录" title="退出登录" disabled={signingOut} onClick={() => void signOut()}><Icon name="back" size={18} /></button></div></header>
       <main id="main-content" tabIndex={-1} className="content-area">
-        {authRequired && !loading ? <div className="global-error" role="alert"><Icon name="info" /><h1>请先登录</h1><p>登录状态已失效或尚未登录，登录后即可发布与接取任务。</p><Link className="button primary" href="/login">前往登录</Link></div>
-          : error ? <div className="global-error" role="alert"><Icon name="info" /><h1>暂时无法载入任务</h1><p>{error}</p><button className="button primary" type="button" onClick={() => void refresh()} disabled={refreshing}>重新加载</button></div>
-          : <>{user?.must_change_password && <div className="notice-strip" role="status"><Icon name="info" size={18} /><span>首次登录或密码已被重置，请先修改密码后再使用任务功能。</span><Link className="button secondary compact" href="/password">修改密码</Link></div>}{user?.status === "disabled" && <div className="notice-strip" role="alert"><Icon name="shield" size={18} /><span>账号已停用，发布与接单入口已关闭。如需恢复，请提交账号申诉。</span><Link className="button secondary compact" href="/appeal">前往申诉</Link></div>}{children}</>}
+        {authRequired && !loading ? <div className="global-error" role="alert"><Icon name="info" /><h1>请先登录</h1><p>登录状态已失效或尚未登录，登录后即可发布与接取求助。</p><Link className="button primary" href="/login">前往登录</Link></div>
+          : error ? <div className="global-error" role="alert"><Icon name="info" /><h1>暂时无法载入求助</h1><p>{error}</p><button className="button primary" type="button" onClick={() => void refresh()} disabled={refreshing}>重新加载</button></div>
+          : <>{user?.must_change_password && <div className="notice-strip" role="status"><Icon name="info" size={18} /><span>首次登录或密码已被重置，请先修改密码后再使用求助功能。</span><Link className="button secondary compact" href="/password">修改密码</Link></div>}{user?.status === "disabled" && <div className="notice-strip" role="alert"><Icon name="shield" size={18} /><span>账号已停用，发布与接单入口已关闭。如需恢复，请提交账号申诉。</span><Link className="button secondary compact" href="/appeal">前往申诉</Link></div>}{children}</>}
       </main>
       <footer className="page-footer"><span>© 2026 {PROJECT_AUTHOR}</span></footer>
     </div>

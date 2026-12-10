@@ -12,7 +12,7 @@ export function safeNextPath(raw: unknown): string {
   return RETURNABLE_PREFIXES.some(prefix => path === prefix || path.startsWith(prefix + "/")) ? raw : "";
 }
 
-/* 按页面类型收窄: 管理端只给非普通用户, 任务大厅与我的任务只给业务角色, 其余页面所有角色都可回跳 */
+/* 按页面类型收窄: 管理端只给非普通用户, 求助大厅与我的求助只给业务角色, 其余页面所有角色都可回跳 */
 export function nextPathForRole(raw: unknown, role: Role): string {
   const target = safeNextPath(raw);
   if (!target) return "";

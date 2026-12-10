@@ -6,7 +6,7 @@ import { isParticipant, validateProof, type Task, type TaskAction, type TaskDraf
 import { ApiError, createApiTask, getCurrentUser, loadTaskLists, resubmitApiTask, updateApiTask } from "@/lib/client/tasks-api";
 import { createDemoTask, currentDemoUser, DEMO_ACTOR_KEY, DEMO_STORAGE_KEY, DEMO_USERS, demoSnapshot, proofToDataUrl, resetDemo, resubmitDemoTask, updateDemoTask } from "@/lib/client/demo";
 
-/* 任务数据上下文: 正式页面固定使用真实接口与账号体系, 演示页面传入 mode="demo" 使用浏览器本地数据。
+/* 求助数据上下文: 正式页面固定使用真实接口与账号体系, 演示页面传入 mode="demo" 使用浏览器本地数据。
    mode 与 base 一并下发, 组件据此拼接站内链接, 避免演示页面跳回正式路由。作者: XiKeOx */
 
 export type TaskMode = "api" | "demo";
@@ -38,7 +38,7 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
   const invalidate = useCallback(() => { ++sequence.current; }, []);
   const notify = useCallback((message: string, kind: Toast["kind"] = "success") => setToast({ message, kind }), []);
 
-  /* 登录态失效: 清空账号与任务, 由正式页面外壳渲染登录引导 */
+  /* 登录态失效: 清空账号与求助, 由正式页面外壳渲染登录引导 */
   function expired(failure: unknown) {
     if (!(failure instanceof ApiError) || failure.status !== 401) return false;
     setUser(null); setTasks([]); setError(""); setAuthRequired(true);
@@ -67,7 +67,7 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
       setError(""); setAuthRequired(false);
     } catch (failure) {
       if (version !== sequence.current) return;
-      if (!expired(failure)) { setTasks([]); setError(failure instanceof Error ? failure.message : "无法载入任务，请重试"); }
+      if (!expired(failure)) { setTasks([]); setError(failure instanceof Error ? failure.message : "无法载入求助，请重试"); }
     } finally {
       if (version === sequence.current) { setLoading(false); setRefreshing(false); }
     }
@@ -108,7 +108,7 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
 
   function reset() {
     if (mode !== "demo" || mutation.current) return;
-    try { resetDemo(); void refresh(); notify("已恢复演示任务，之前的本地演示记录已清除"); }
+    try { resetDemo(); void refresh(); notify("已恢复演示求助，之前的本地演示记录已清除"); }
     catch (failure) { notify(failure instanceof Error ? failure.message : "无法重置演示数据", "error"); }
   }
 
@@ -118,7 +118,7 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
     try {
       const task = await Promise.resolve().then(() => mode === "demo" ? createDemoTask(draft, user) : createApiTask(draft));
       setTasks(previous => [task, ...previous.filter(item => item.order_id !== task.order_id)]);
-      notify(mode === "demo" ? "演示任务已提交，等待审核" : "任务已提交，等待审核通过后进入任务大厅");
+      notify(mode === "demo" ? "演示求助已提交，等待审核" : "求助已提交，等待审核通过后进入求助大厅");
       return task;
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "发布未完成，请重试", "error");
@@ -133,7 +133,7 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
     try {
       const task = await Promise.resolve().then(() => mode === "demo" ? resubmitDemoTask(id, draft, user) : resubmitApiTask(id, draft));
       setTasks(previous => [task, ...previous.filter(item => item.order_id !== id)]);
-      notify(mode === "demo" ? "演示任务已保存，等待审核" : "任务已保存，等待审核");
+      notify(mode === "demo" ? "演示求助已保存，等待审核" : "求助已保存，等待审核");
       return task;
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "重新提交未完成，请重试", "error");
@@ -150,7 +150,7 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
       const demoPayload = mode === "demo" && payload instanceof File ? await proofToDataUrl(payload) : payload;
       const task = await Promise.resolve().then(() => mode === "demo" ? updateDemoTask(id, action, user, typeof demoPayload === "string" ? demoPayload : undefined) : updateApiTask(id, action, payload));
       setTasks(previous => [task, ...previous.filter(item => item.order_id !== id)].filter(item => item.status === "待接单" || isParticipant(item, user)));
-      const messages: Record<TaskAction, string> = { claim: "接单成功，可在“我的任务”中跟进", start: "进度已更新为进行中", deliver: "凭证已提交，等待发布者确认", confirm: "任务已完成，跑腿费请线下当面结算", cancel: "任务已取消" };
+      const messages: Record<TaskAction, string> = { claim: "接单成功，可在“我的求助”中跟进", start: "进度已更新为进行中", deliver: "凭证已提交，等待发布者确认", confirm: "求助已完成，跑腿费请线下当面结算", cancel: "求助已取消" };
       notify(`${mode === "demo" ? "演示：" : ""}${messages[action]}`); return true;
     } catch (failure) {
       notify(failure instanceof Error ? failure.message : "操作未完成，请重试", "error");
@@ -164,6 +164,6 @@ export function TaskProvider({ children, mode = "api" }: { children: ReactNode; 
 
 export function useTasks() {
   const context = useContext(TaskContext);
-  if (!context) throw new Error("任务页面必须位于TaskProvider中");
+  if (!context) throw new Error("求助页面必须位于TaskProvider中");
   return context;
 }

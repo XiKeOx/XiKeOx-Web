@@ -10,7 +10,7 @@ import { Icon } from "./icons";
 import { PageHeading } from "./ui";
 import { AuthAlert, AuthFieldGroup, AuthTextField, errorMessage } from "./auth-form";
 
-/* 登录入口: 停用账号只进入申诉页, 普通用户与开发者进入任务大厅, 审核员与管理员进入管理端。
+/* 登录入口: 停用账号只进入申诉页, 普通用户与开发者进入求助大厅, 审核员与管理员进入管理端。
    登录前被拦截的站内路径优先回跳, 超出角色范围的路径回落到角色首页。作者: XiKeOx */
 
 const ROLE_HOME: Record<string, string> = { user: "/tasks", developer: "/tasks", reviewer: "/admin", admin: "/admin" };

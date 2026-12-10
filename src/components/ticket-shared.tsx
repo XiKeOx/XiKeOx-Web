@@ -22,7 +22,7 @@ export type { TicketDetail, TicketEvent, TicketListResult, TicketMessage, Ticket
 export const TICKET_TYPE_OPTIONS: { value: TicketType; label: string }[] = [
   { value: "report", label: "举报" },
   { value: "appeal", label: "账号申诉" },
-  { value: "dispute", label: "任务争议" },
+  { value: "dispute", label: "求助争议" },
   { value: "verify", label: "认证申请" },
   { value: "feedback", label: "系统反馈" },
 ];
@@ -30,7 +30,7 @@ export const TICKET_TYPE_OPTIONS: { value: TicketType; label: string }[] = [
 export const TICKET_TYPE_LABELS: Record<TicketType, string> = {
   report: "举报",
   appeal: "账号申诉",
-  dispute: "任务争议",
+  dispute: "求助争议",
   verify: "认证申请",
   feedback: "系统反馈",
 };
@@ -138,10 +138,10 @@ export function TicketTypeBadge({ type }: { type: TicketType }) {
   return <span className="category-tag">{TICKET_TYPE_LABELS[type] || type}</span>;
 }
 
-/* 关联对象展示: 任务或账号, 有展示名时优先使用 */
+/* 关联对象展示: 求助或账号, 有展示名时优先使用 */
 export function targetLabel(summary: TicketSummary | TicketDetail): string {
   if (!summary.target_type || !summary.target_id) return "未关联对象";
-  const kind = summary.target_type === "task" ? "关联任务" : summary.target_type === "user" ? "关联账号" : "关联页面";
+  const kind = summary.target_type === "task" ? "关联求助" : summary.target_type === "user" ? "关联账号" : "关联页面";
   return kind + " " + (summary.target_title || summary.target_id);
 }
 

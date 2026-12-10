@@ -27,8 +27,8 @@ export function ConfirmButton({ children, onConfirm, disabled, className = "butt
 export function EmptyState({ title, description, icon = "bag", action, tone = "neutral" }: { title: string; description: string; icon?: IconName; action?: ReactNode; tone?: "neutral" | "error" }) {
   return <div className={"empty-state" + (tone === "error" ? " error" : "")} role={tone === "error" ? "alert" : undefined}><span className="empty-icon"><Icon name={icon} size={30} /></span><h2>{title}</h2><p>{description}</p>{action}</div>;
 }
-export function LoadingCards() { return <div className="task-grid" aria-label="正在加载任务" aria-busy="true">{[1, 2, 3, 4].map(i => <div className="task-card skeleton" key={i}><div /><div /><div /><div /></div>)}</div>; }
+export function LoadingCards() { return <div className="task-grid" aria-label="正在加载求助" aria-busy="true">{[1, 2, 3, 4].map(i => <div className="task-card skeleton" key={i}><div /><div /><div /><div /></div>)}</div>; }
 export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return <div className="page-heading"><div><h1>{title}</h1><p className="muted">{description}</p></div>{action}</div>;
 }
-export function BackLink({ href = "/tasks", label = "返回任务大厅" }: { href?: string; label?: string }) { return <Link className="back-link" href={href}><Icon name="back" size={17} />{label}</Link>; }
+export function BackLink({ href = "/tasks", label = "返回求助大厅" }: { href?: string; label?: string }) { return <Link className="back-link" href={href}><Icon name="back" size={17} />{label}</Link>; }
